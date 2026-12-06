@@ -231,19 +231,20 @@ const DEF={name:'Acme Crane Services',title:'Crane Lift FLRA',no:'Form SF-101',c
  hz:['Power lines','Pinch points','Swing radius','Ground bearing','Wind','Suspended load','Blind lift','Congested area','Overhead obstructions','Slips, trips & falls'],
  tk:['Travel to site & position crane','Set outriggers & mats','Rig up / assemble','Make the lift','De-rig & tear down']};
 let co=Object.assign({},DEF,ls.get('flra-co',{}));if(!co.tk)co.tk=DEF.tk;
-// Crane library: data from the Liebherr LTM 1250-5.1 chart book. cwt [t, lb]; blocks [t, rated lb, weight lb, sheaves — 0 = hook ball]; line = max line pull (lb) by parts of line; jibStow = stowed-jib deduction (lb) per boom length.
-const CRANES=[{id:'ltm1250-5.1',name:'Liebherr LTM 1250-5.1',
- out:["Full 27'3\" x 30'6\"","VarioBase 8'9\" – 27'3\" wide x 30'6\""],trav:"10'2\" wide, 13'1\" high (12'9\" lowered) on 525/80 R 25 tires",
- cwt:[[5,11000],[11,24000],[16,35000],[21,46000],[26,57000],[31,68000],[33,73000],[36,79000],[38,84000],[41,90000],[43,95000],[46,101000],[48,106000],[53,117000],[58,128000],[63,139000],[68,150000],[73,161000],[78,172000],[88,194000]],
- line:[21200,42400,63700,84900,106200,127400,148600,169900,191100,212400,233600,254800,276100],
- blocks:[[151.0,332800,7500,12],[151.0,332800,4410,9],[134.0,295500,3750,7],[107.7,237300,3530,5],[70.6,155600,3200,3],[31.2,68700,1920,1],[31.2,68700,1850,1],[10.5,23200,1100,0]],
- booms:[42.8,57,71.2,73.6,85.3,99.5,104.4,113.7,127.9,135.2,142,156.2,166,170.3,180.2,184.5,194.4,196.8],
- jibStow:[3750,3310,2210,2210,1760,1540,1540,1320,1320,1100,1100,1100,880,880,880,880,880,880]}];
+// Crane library: Liebherr LTM 1250-6.1 (chart book / data sheet). cwt [t, lb]; blocks [t, rated lb, weight lb, sheaves — 0 = hook ball]; line = max line pull (lb) by parts of line; jibStow / jibErect = jib deductions (lb) per boom length.
+const CRANES=[{id:'ltm1250-6.1',name:'Liebherr LTM 1250-6.1',
+ out:["Full 27'11\" x 29'","Reduced 18'4\" x 29'"],trav:"9'10\" wide, 13'1\" high (12'8\" lowered) on 16.00 R 25 tires",
+ cwt:[[10,22100],[17,37500],[22.5,49600],[35,77200],[47.5,104700],[60,132300],[72.5,159800],[85,187400],[97.5,215000]],
+ line:[23400,46300,69000,91500,113300,135100,156500,177500,198200,218700,238800,258400,278000,298000],
+ blocks:[[183.3,404200,7497,12],[176.0,389000,4410,9],[135.0,298000,3308,7],[108.3,238800,3197,5],[108.3,238800,2867,5],[71.0,156500,2293,3],[31.3,69000,1918,1],[31.3,69000,1852,1],[10.6,23400,1103,0]],
+ booms:[51,68,85,102,119,136,153,170,187,204,222,236],
+ jibStow:[3043,2271,1830,1499,1301,1125,1014,904,816,750,706,662],
+ jibErect:[['K-40 ft',[9041,12789,12789,12789,12789,8379,8379,7718,7277,7056,7056,5954]],['K-63 ft',[10364,16758,10584,16758,16758,10143,10143,9261,8600,8159,8159,8159]],['K-72 ft',[10805,17861,17861,17861,17861,10584,10584,9702,9041,8600,8600,8379]],['K-86 ft',[14112,24476,24476,24476,24476,13671,13671,12348,11246,10805,10805,10584]],['K-95 ft',[14774,25799,25799,25799,25799,14333,14333,12789,11687,11025,11025,10805]],['K-118 ft',[19184,35280,35280,35280,35280,18522,18522,16317,14774,13892,13892,13451]]]}];
 const OUT_DEF=['Fully extended','Mid extension','Retracted','On rubber'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sample=()=>({id:Date.now(),job:{date:today(),time:'07:30',site:'North Plant expansion',loc:'Pipe rack 3, bay 12',permit:'WP-48821',muster:'Gate 4 parking',emerg:'Ch. 3 / 780-555-0100',wx:'Clear, 15 km/h W',scope:'Set 3 pipe spools on rack, tail with loader'},
- crane:{lib:'ltm1250-5.1',model:'Liebherr LTM 1250-5.1',unit:'C-214',op:'J. Smith',cwt:'88 t (194,000 lb)',out:"Full 27'3\" x 30'6\"",mats:'Steel 4x8',on:'Main hoist',parts:'3',lcap:'63700',hcap:'68700',block:'5',jib:'stow',rig:'2 x 3/4" slings, 2 shackles',rigcap:'Basket 11,200 lb'},
- calcs:[{load:'8400',lmi:'',block:'1920',ball:'',rig:'350',jibS:'1540',jibE:'',line:'',other:'',boom:'99.5',r0:'55',r1:'60',ang:'',cap:'22000'}],
+ crane:{lib:'ltm1250-6.1',model:'Liebherr LTM 1250-6.1',unit:'C-214',op:'J. Smith',cwt:'97.5 t (215,000 lb)',out:"Full 27'11\" x 29'",mats:'Steel 4x8',on:'Main hoist',parts:'3',lcap:'69000',hcap:'69000',block:'6',jib:'stow',rig:'2 x 3/4" slings, 2 shackles',rigcap:'Basket 11,200 lb'},
+ calcs:[{load:'8400',lmi:'',block:'1918',ball:'',rig:'350',jibS:'1499',jibE:'',line:'',other:'',boom:'102',r0:'55',r1:'60',ang:'',cap:'22000'}],
  tasks:[{t:'Set outriggers & mats',hazards:[{t:'Ground bearing',c:'Ground checked with site, steel mats under every pad, pads level',pre:'H',post:'L'},{t:'Pinch points',c:'Hands clear of beams and pads, one person directing',pre:'M',post:'L'}]},
   {t:'Make the lift',hazards:[{t:'Power lines',c:'Line 30 m east, spotter on swing side, barricade at 6 m',pre:'H',post:'L'},{t:'Suspended load',c:'Tag lines, no one under load, swing area taped off',pre:'M',post:'L'}]}],
  checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{pic:'',ld:'',sig:'',review:''}});
@@ -281,9 +282,9 @@ function libUI(){
  const bl=(c?c.blocks:[]).map((b,i)=>[b,i]);
  $('#c9').innerHTML='<option value="">Pick a block</option>'+bl.filter(([b])=>b[3]>0).map(([[t,r,w,sh],i])=>`<option value="${i}">${t} t · ${sh} sheave${sh>1?'s':''} — ${lb(w)} lb</option>`).join('')+'<option value="none">No block (ball only)</option>';$('#c9').value=f.crane?.block??'';
  $('#c16').innerHTML='<option value="">Pick a ball</option>'+bl.filter(([b])=>b[3]===0).map(([[t,r,w],i])=>`<option value="${i}">${t} t ball — ${lb(w)} lb</option>`).join('')+'<option value="none">No ball</option>';$('#c16').value=f.crane?.ball??'';
- $('#c10').value=f.crane?.jib||'';
+ $('#c10').innerHTML='<option value="">No jib on crane</option><option value="stow">Folding jib stowed on boom</option>'+(c?.jibErect||[]).map(([n],i)=>`<option value="e${i}">Erected — ${n} jib on jib head</option>`).join('');$('#c10').value=f.crane?.jib||'';
 }
-function jibDeduct(c,boom){const b=num(boom);let i=0;c.booms.forEach((x,k)=>{if(x<=b)i=k});return c.jibStow[i]}
+function jibDeduct(c,boom,arr){const b=num(boom);let i=0;c.booms.forEach((x,k)=>{if(x<=b)i=k});return (arr||c.jibStow)[i]}
 function autoFill(){
  const c=crane();if(!c)return;const cr=f.crane;
  const p=parseInt(cr.parts);if(p>0&&p<=c.line.length)cr.lcap=String(c.line[p-1]);
@@ -291,7 +292,10 @@ function autoFill(){
  if(cr.block==='none')f.calcs.forEach(k=>k.block='0');else if(cr.block&&B)f.calcs.forEach(k=>k.block=String(B[2]));
  if(cr.ball==='none')f.calcs.forEach(k=>k.ball='0');else if(cr.ball&&BA)f.calcs.forEach(k=>k.ball=String(BA[2]));
  if(cr.block&&B)cr.hcap=String(B[1]);else if(cr.block==='none'&&BA)cr.hcap=String(BA[1]);
- f.calcs.forEach(k=>{k.jibS=cr.jib==='stow'&&k.boom?String(jibDeduct(c,k.boom)):(cr.jib==='stow'?k.jibS:'')});
+ const E=/^e\d+$/.test(cr.jib||'')?c.jibErect[+cr.jib.slice(1)]:null;
+ f.calcs.forEach(k=>{
+  k.jibS=cr.jib==='stow'?(k.boom?String(jibDeduct(c,k.boom)):k.jibS):'';
+  k.jibE=E?(k.boom?String(jibDeduct(c,k.boom,E[1])):k.jibE):(cr.jib===''||cr.jib==='stow'?'':k.jibE)});
 }
 function libChange(k){
  const c=crane();
