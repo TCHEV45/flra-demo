@@ -91,20 +91,18 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 .cfg input,.cfg select{min-height:40px;padding:6px 8px}
 .tk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
 .tk3 span{font-size:12px;color:var(--mut);display:block}
-.calcwrap{overflow-x:auto;border:2px solid var(--line);border-radius:8px}
-.ct{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeric:tabular-nums}
-.ct th,.ct td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
-.ct th{background:#111;color:#fff;font:700 16px "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
-.ct th:first-child,.ct td:first-child{position:sticky;left:0;background:var(--soft);font-size:14px;font-weight:600;min-width:150px;max-width:170px;border-right:1px solid var(--line);z-index:1}
-.ct th:first-child{background:#111}
-.ct td input{min-height:38px;padding:6px 8px;text-align:right}
-.ct td.two{display:flex;gap:4px}
-.ct tr.tot td{font-weight:700;font-size:18px;background:var(--soft)}
-.ct tr.tot td:first-child,.ct tr.pct td:first-child{font-size:14px}
-.ct tr.pct td{font-weight:700;font-size:20px;text-align:right;color:#fff}
-.ct tr.pct td:first-child{color:var(--ink);text-align:left}
-.ct td.out{text-align:right}
-.ct .warn{display:block;font-size:12px;font-weight:600;color:var(--bad);text-align:right}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.cc{border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.cc h4{margin:0;padding:8px 10px;background:#111;color:#fff;font:700 18px "Barlow Condensed",Barlow,sans-serif}
+.cr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--soft)}
+.cr>span{font-size:14px;font-weight:600}
+.cr input{min-height:40px;padding:6px 8px;text-align:right}
+.cr .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.cr.tot{background:var(--soft)}.cr.tot b{text-align:right;font-size:19px;font-variant-numeric:tabular-nums}
+.cr.pct{color:#fff;background:var(--mut);border-bottom:0}.cr.pct b{text-align:right;font-size:24px;font-variant-numeric:tabular-nums}
+.cr small{grid-column:1/-1;font-size:12px;color:var(--mut);font-weight:400;margin-top:-4px}
+.cr.pct small{color:#fff}
+.warn{display:block;font-size:12px;font-weight:600;color:var(--bad);text-align:right}
 .hi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
 .hi b{font:700 clamp(34px,8vw,48px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-weight:700;padding:3px 12px;border-radius:20px;color:#fff;background:var(--ok)}
@@ -119,14 +117,14 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <label for="c1">Crane make and model</label><div><input id="c1" data-k="crane.model"></div>
   <label for="c2">Unit number</label><div><input id="c2" data-k="crane.unit"></div>
   <label for="c3">Operator(s)</label><div><input id="c3" data-k="crane.op"></div>
-  <label for="c5">CWT used</label><div><input id="c5" list="cwtList" data-k="crane.cwt"><datalist id="cwtList"></datalist></div>
+  <label for="c5">CWT used</label><div><select id="c5s" class="lib hide" aria-label="Counterweight combination"></select><input id="c5" data-k="crane.cwt" placeholder="Counterweight"></div>
   <label for="c6">Crane outrigger position</label><div><select id="c6" data-k="crane.out"></select></div>
   <label for="c8">Outrigger mats – mat type</label><div><input id="c8" data-k="crane.mats" placeholder="e.g. Steel 4x8"></div>
-  <label for="c11">Hoisting will be on</label><div><select id="c11" data-k="crane.on"><option></option><option>Main hoist</option><option>Aux hoist</option><option>Main boom</option><option>Jib</option></select></div>
   <label>Hoisting tackle</label><div><div class="tk3">
     <label for="c7"><span>Pts of line</span><input id="c7" inputmode="numeric" data-k="crane.parts"></label>
     <label for="c12"><span>Line cap (lb)</span><input id="c12" inputmode="decimal" data-k="crane.lcap"></label>
     <label for="c13"><span>Hook cap (lb)</span><input id="c13" inputmode="decimal" data-k="crane.hcap"></label></div></div>
+  <label class="lib hide" for="c7s">Line pull × parts of line</label><div class="lib hide"><select id="c7s"></select></div>
   <label class="lib hide" for="c9">Hook block</label><div class="lib hide"><select id="c9" data-k="crane.block"></select></div>
   <label class="lib hide" for="c10">Jib</label><div class="lib hide"><select id="c10" data-k="crane.jib"><option value="">No jib on crane</option><option value="stow">Folding jib stowed on boom</option></select></div>
   <label for="c14">Rigging required</label><div><input id="c14" data-k="crane.rig"></div>
@@ -134,7 +132,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 </div>
 <h3 class="sub">Lift calculation <span style="font-weight:600;font-size:15px">(weights in lb)</span></h3>
 <div class="hi"><b id="pct">–</b><span class="tag" id="ptag">Enter load &amp; capacity</span></div>
-<datalist id="boomList"></datalist><datalist id="blockList"></datalist><div class="calcwrap"><table class="ct" id="ct"></table></div>
+<datalist id="boomList"></datalist><datalist id="blockList"></datalist><div class="cards" id="ct"></div>
 <div class="calcbtns"><button class="btn sm pri" id="addCalc">+ Add calculation</button><button class="btn sm hide" id="rmCalc">Remove last calculation</button></div>
 <p class="note" id="critNote"></p>
 <p class="note">Calculations are based on the given weight and confirmed with the LMI. If there's a big enough difference, do a new evaluation. Always confirm against the crane's load chart and LMI.</p>
@@ -271,7 +269,11 @@ function libUI(){
  const c=crane();$$('.lib').forEach(e=>e.classList.toggle('hide',!c));
  $('#libInfo').textContent=c?'Travel: '+c.trav:'';
  $('#boomList').innerHTML=(c?c.booms:[]).map(b=>`<option value="${b}">`).join('');
- $('#cwtList').innerHTML=(c?c.cwt:[]).map(([t,l])=>`<option value="${t} t (${lb(l)} lb)">`).join('');
+ const cw=f.crane?.cwt||'',cwo=(c?c.cwt:[]).map(([t,l])=>`${t} t (${lb(l)} lb)`);
+ $('#c5s').innerHTML='<option value="">Pick a counterweight combination</option>'+cwo.map(o=>`<option>${esc(o)}</option>`).join('')+'<option value="__o">Other — type it in</option>';
+ $('#c5s').value=cwo.includes(cw)?cw:(cw?'__o':'');$('#c5').classList.toggle('hide',!!c&&$('#c5s').value!=='__o');
+ const pt=f.crane?.parts||'';
+ $('#c7s').innerHTML='<option value="">Pick parts of line</option>'+(c?c.line:[]).map((l,i)=>`<option value="${i+1}">${i+1} part${i?'s':''} — ${lb(l)} lb</option>`).join('');$('#c7s').value=pt;
  $('#blockList').innerHTML=(c?c.blocks:[]).map(([t,r,w])=>`<option value="${w}" label="${t} t block">`).join('');
  const outs=c?c.out:OUT_DEF,cur=f.crane?.out||'';
  $('#c6').innerHTML='<option></option>'+outs.concat(cur&&!outs.includes(cur)?[cur]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#c6').value=cur;
@@ -291,33 +293,42 @@ function libChange(k){
  if(k==='crane.lib')libUI();
  autoFill();
  $$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=get(el.dataset.k)});
+ if(c)$('#c7s').value=f.crane.parts||'';
+ f.calcs.forEach(autoAng);
  $$('#ct input').forEach(el=>{if(el!==document.activeElement)el.value=f.calcs[+el.dataset.ci][el.dataset.cf]||''});
  calc();
 }
 const tot=k=>['load','block','ball','rig','jibS','jibE','line','other'].reduce((a,x)=>a+num(k[x]),0);
 function table(){
- const n=f.calcs.length,inp=(ci,cf,ph='',list='')=>`<input data-ci="${ci}" data-cf="${cf}" inputmode="decimal" ${list?`list="${list}"`:''} placeholder="${ph}" value="${esc(f.calcs[ci][cf]||'')}" aria-label="Calc ${ci+1} ${cf}">`;
- $('#ct').innerHTML=`<thead><tr><th></th>${f.calcs.map((_,i)=>`<th>Calculation #${i+1}</th>`).join('')}</tr></thead><tbody>`+ROWS.map(([k,l])=>{
-  if(k==='TOT')return `<tr class="tot"><td>TOTAL LOAD WEIGHT</td>${f.calcs.map((_,i)=>`<td class="out" id="tot${i}"></td>`).join('')}</tr>`;
-  if(k==='PCT')return `<tr class="pct"><td>Capacity margin (%)<br><small style="font-weight:400">Total load ÷ gross capacity × 100</small></td>${f.calcs.map((_,i)=>`<td id="pc${i}"></td>`).join('')}</tr>`;
-  if(k==='jib')return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td class="two">${inp(i,'jibS','Stowed')}${inp(i,'jibE','Erected')}</td>`).join('')}</tr>`;
-  if(k==='other')return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td class="two"><input data-ci="${i}" data-cf="otherD" placeholder="What" value="${esc(f.calcs[i].otherD||'')}" style="text-align:left" aria-label="Calc ${i+1} other item">${inp(i,'other','lb')}</td>`).join('')}</tr>`;
-  return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td>${inp(i,k,'',k==='boom'?'boomList':k==='block'?'blockList':'')}</td>`).join('')}</tr>`}).join('')+'</tbody>';
- $('#rmCalc').classList.toggle('hide',n<2);calc();
+ const inp=(ci,cf,ph='',list='',al='right')=>`<input data-ci="${ci}" data-cf="${cf}" ${al==='right'?'inputmode="decimal"':''} ${list?`list="${list}"`:''} placeholder="${ph}" value="${esc(f.calcs[ci][cf]||'')}" style="text-align:${al}" aria-label="Calc ${ci+1} ${cf}">`;
+ $('#ct').innerHTML=f.calcs.map((k,i)=>`<div class="cc"><h4>Calculation #${i+1}</h4>`+ROWS.map(([key,l])=>{
+  if(key==='TOT')return `<div class="cr tot"><span>TOTAL LOAD WEIGHT</span><b id="tot${i}"></b></div>`;
+  if(key==='PCT')return `<div class="cr pct" id="pcr${i}"><span>Capacity margin</span><b id="pc${i}">–</b><small>Total load ÷ gross capacity × 100</small></div>`;
+  if(key==='jib')return `<div class="cr"><span>${l}</span><div class="two">${inp(i,'jibS','Stowed')}${inp(i,'jibE','Erected')}</div></div>`;
+  if(key==='other')return `<div class="cr"><span>${l}</span><div class="two">${inp(i,'otherD','What','','left')}${inp(i,'other','lb')}</div></div>`;
+  if(key==='ang')return `<div class="cr"><span>${l}</span>${inp(i,'ang','')}<small id="an${i}"></small></div>`;
+  return `<div class="cr"><span>${l}</span>${inp(i,key,'',key==='boom'?'boomList':key==='block'?'blockList':'')}</div>`}).join('')+'</div>').join('');
+ $('#rmCalc').classList.toggle('hide',f.calcs.length<2);calc();
 }
+const angFor=(L,R)=>{const l=num(L),r=num(R);return l>0&&String(R).trim()!==''&&r<l?Math.acos(r/l)*180/Math.PI:NaN};
+function autoAng(k){if(k.ang&&!k.angAuto)return;const a1=angFor(k.boom,k.r1),a0=angFor(k.boom,k.r0),a=isNaN(a1)?a0:a1;
+ if(!isNaN(a)){k.ang=a.toFixed(1)+'°';k.angAuto=1}else if(k.angAuto){k.ang='';k.angAuto=0}}
 function calc(){
  const crit=num(co.crit)||75,lc=num(f.crane?.lcap),hc=num(f.crane?.hcap);let hi=-1;
  f.calcs.forEach((k,i)=>{const t=tot(k),cap=num(k.cap),p=cap?t/cap*100:NaN,hook=t-num(k.jibS)-num(k.jibE);
   const T=$('#tot'+i),P=$('#pc'+i);if(!T)return;
   T.innerHTML=t?fmt(t)+((lc&&hook>lc)?'<span class="warn">Over line cap</span>':'')+((hc&&hook>hc)?'<span class="warn">Over hook cap</span>':''):'';
-  P.textContent=isNaN(p)?'':p.toFixed(1)+' %';P.style.background=isNaN(p)?'':p>100?'var(--bad)':p>=crit?'var(--warn)':'var(--ok)';
+  P.textContent=isNaN(p)?'–':p.toFixed(1)+' %';$('#pcr'+i).style.background=isNaN(p)?'var(--mut)':p>100?'var(--bad)':p>=crit?'var(--warn)':'var(--ok)';
+  const a0=angFor(k.boom,k.r0),a1=angFor(k.boom,k.r1),A=$('#an'+i),ae=$(`[data-ci="${i}"][data-cf="ang"]`);
+  if(ae&&ae!==document.activeElement)ae.value=k.ang||'';
+  if(A)A.textContent=isNaN(a0)&&isNaN(a1)?'Enter boom length and radius to calculate.':[isNaN(a0)?'':a0.toFixed(1)+'° at initial radius',isNaN(a1)?'':a1.toFixed(1)+'° at set radius'].filter(Boolean).join(', ')+'. '+(k.angAuto?'':'Your own entry — clear it to use the calculated angle. ')+'Approximate (straight boom from centre of rotation), confirm on the LMI.';
   if(!isNaN(p)&&p>hi)hi=p});
  const t=$('#ptag');$('#pct').textContent=hi<0?'–':hi.toFixed(1)+'%';
  const col=hi>100?'var(--bad)':hi>=crit?'var(--warn)':'var(--ok)';t.style.background=hi<0?'var(--mut)':col;
  t.textContent=hi<0?'Enter load & capacity':(f.calcs.length>1?'Highest: ':'')+(hi>100?'Over capacity — do not lift':hi>=crit?'Critical lift':'Standard lift');
  $('#critNote').textContent=`Critical lift threshold is set at ${crit}% in Company setup.`;
 }
-function fields(){libUI();$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));table();hz();ck();crew()}
+function fields(){(f.calcs||[]).forEach(autoAng);libUI();$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));table();hz();ck();crew()}
 
 function hz(){
  $('#hzList').innerHTML=(f.tasks||[]).map((t,ti)=>`<div class="task" data-t="${ti}">
@@ -359,7 +370,7 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)
 
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.k){setp(el.dataset.k,el.value);if(/^crane\.(parts|lcap|hcap)$/.test(el.dataset.k)){if(el.dataset.k==='crane.parts')libChange('crane.parts');else calc()}save()}
- if(el.dataset.cf){const k=f.calcs[+el.dataset.ci];k[el.dataset.cf]=el.value;if(el.dataset.cf==='boom')libChange('boom');else calc();save()}
+ if(el.dataset.cf){const k=f.calcs[+el.dataset.ci],cf=el.dataset.cf;k[cf]=el.value;if(cf==='ang')k.angAuto=0;if(/^(boom|r0|r1|ang)$/.test(cf))autoAng(k);if(cf==='boom')libChange('boom');else calc();save()}
  const tk=el.closest('.task');
  if(tk&&el.dataset.tt!==undefined){f.tasks[+tk.dataset.t].t=el.value;save()}
  const h=el.closest('.hz');if(tk&&h&&el.dataset.h){f.tasks[+tk.dataset.t].hazards[+h.dataset.i][el.dataset.h]=el.value;save()}
@@ -372,6 +383,8 @@ $('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t
  const hzEl=b.closest('.hz');if(!hzEl)return;const i=+hzEl.dataset.i;
  if(b.dataset.del!==undefined)confirmIt('Remove hazard?','This hazard and its controls will be deleted.',()=>{t.hazards.splice(i,1);hz();save()});
  else if(b.dataset.v){t.hazards[i][b.parentElement.dataset.r]=b.dataset.v;hz();save()}};
+$('#c5s').onchange=e=>{const v=e.target.value;if(v==='__o'){$('#c5').classList.remove('hide');f.crane.cwt='';$('#c5').value='';$('#c5').focus()}else{f.crane.cwt=v;$('#c5').value=v;$('#c5').classList.add('hide')}save()};
+$('#c7s').onchange=e=>{f.crane.parts=e.target.value;libChange('crane.parts');save()};
 $('#addCalc').onclick=()=>{const l=f.calcs[f.calcs.length-1]||{};f.calcs.push({block:l.block||'',ball:l.ball||'',rig:l.rig||'',boom:l.boom||'',jibS:l.jibS||''});table();save()};
 $('#rmCalc').onclick=()=>confirmIt('Remove last calculation?','Calculation #'+f.calcs.length+' will be deleted.',()=>{f.calcs.pop();table();save()});
 $('#addTask').onclick=()=>{f.tasks.push({t:'',hazards:[]});hz();save()};
