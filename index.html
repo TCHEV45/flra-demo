@@ -81,46 +81,63 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 </div></section>
 
 <style>
-.gauge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center;margin-bottom:16px}
-.dial{border:2px solid var(--line);border-radius:10px;padding:16px;text-align:center;background:var(--soft)}
-.dial .pct{font:700 clamp(56px,13vw,92px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
-.bar{height:16px;border:2px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0 6px;background:var(--paper)}
-.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
-.tag{display:inline-block;font-weight:700;padding:2px 10px;border-radius:20px;color:#fff;background:var(--ok)}
-.sum{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-variant-numeric:tabular-nums}
-.sum b{text-align:right;white-space:nowrap}.sum .tot{border-top:2px solid var(--line);padding-top:6px;font-size:20px}
-@media(max-width:600px){.gauge{grid-template-columns:1fr}}
+.sub{font:700 20px "Barlow Condensed",Barlow,sans-serif;margin:18px 0 10px;padding:6px 10px;background:#111;color:#fff;border-radius:6px}
+.sub:first-of-type{margin-top:0}
+.cfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.cfg>label,.cfg>div{margin:0;padding:8px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.cfg>label{font-size:14px;background:var(--soft);border-right:1px solid var(--line)}
+.cfg>div{gap:8px;flex-wrap:wrap}
+.cfg>*:nth-last-child(-n+2){border-bottom:0}
+.cfg input,.cfg select{min-height:40px;padding:6px 8px}
+.tk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+.tk3 span{font-size:12px;color:var(--mut);display:block}
+.calcwrap{overflow-x:auto;border:2px solid var(--line);border-radius:8px}
+.ct{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeric:tabular-nums}
+.ct th,.ct td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.ct th{background:#111;color:#fff;font:700 16px "Barlow Condensed",Barlow,sans-serif;white-space:nowrap}
+.ct th:first-child,.ct td:first-child{position:sticky;left:0;background:var(--soft);font-size:14px;font-weight:600;min-width:150px;max-width:170px;border-right:1px solid var(--line);z-index:1}
+.ct th:first-child{background:#111}
+.ct td input{min-height:38px;padding:6px 8px;text-align:right}
+.ct td.two{display:flex;gap:4px}
+.ct tr.tot td{font-weight:700;font-size:18px;background:var(--soft)}
+.ct tr.tot td:first-child,.ct tr.pct td:first-child{font-size:14px}
+.ct tr.pct td{font-weight:700;font-size:20px;text-align:right;color:#fff}
+.ct tr.pct td:first-child{color:var(--ink);text-align:left}
+.ct td.out{text-align:right}
+.ct .warn{display:block;font-size:12px;font-weight:600;color:var(--bad);text-align:right}
+.hi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.hi b{font:700 clamp(34px,8vw,48px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-weight:700;padding:3px 12px;border-radius:20px;color:#fff;background:var(--ok)}
+.calcbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:600px){.cfg{grid-template-columns:1fr}.cfg>label{border-right:0;border-bottom:0;padding-bottom:2px}.tk3{grid-template-columns:1fr 1fr}}
+@media print{.calcbtns{display:none}}
 </style>
-<section class="sec tab" data-tab="crane"><h2>Crane &amp; lift calc</h2>
-<div class="gauge">
-  <div class="dial"><div class="pct" id="pct">0%</div><div class="bar"><i id="pbar"></i></div><span class="tag" id="ptag">Enter load &amp; capacity</span></div>
-  <div class="sum">
-    <span>Load</span><b id="s1">0 lb</b><span>Rigging</span><b id="s2">0 lb</b><span>Block / ball</span><b id="s3">0 lb</b>
-    <span>Jib / attachments</span><b id="s4">0 lb</b><span>Other</span><b id="s5">0 lb</b>
-    <span class="tot">Gross load</span><b class="tot" id="gross">0 lb</b>
-  </div>
+<section class="sec tab" data-tab="crane"><h2>Crane setup &amp; lift calc</h2>
+<h3 class="sub">Crane setup configuration</h3>
+<div class="cfg">
+  <label for="c0">Crane library</label><div><select id="c0" data-k="crane.lib"></select><span class="note" id="libInfo" style="margin:0"></span></div>
+  <label for="c1">Crane make and model</label><div><input id="c1" data-k="crane.model"></div>
+  <label for="c2">Unit number</label><div><input id="c2" data-k="crane.unit"></div>
+  <label for="c3">Operator(s)</label><div><input id="c3" data-k="crane.op"></div>
+  <label for="c5">CWT used</label><div><input id="c5" list="cwtList" data-k="crane.cwt"><datalist id="cwtList"></datalist></div>
+  <label for="c6">Crane outrigger position</label><div><select id="c6" data-k="crane.out"></select></div>
+  <label for="c8">Outrigger mats – mat type</label><div><input id="c8" data-k="crane.mats" placeholder="e.g. Steel 4x8"></div>
+  <label for="c11">Hoisting will be on</label><div><select id="c11" data-k="crane.on"><option></option><option>Main hoist</option><option>Aux hoist</option><option>Main boom</option><option>Jib</option></select></div>
+  <label>Hoisting tackle</label><div><div class="tk3">
+    <label for="c7"><span>Pts of line</span><input id="c7" inputmode="numeric" data-k="crane.parts"></label>
+    <label for="c12"><span>Line cap (lb)</span><input id="c12" inputmode="decimal" data-k="crane.lcap"></label>
+    <label for="c13"><span>Hook cap (lb)</span><input id="c13" inputmode="decimal" data-k="crane.hcap"></label></div></div>
+  <label class="lib hide" for="c9">Hook block</label><div class="lib hide"><select id="c9" data-k="crane.block"></select></div>
+  <label class="lib hide" for="c10">Jib</label><div class="lib hide"><select id="c10" data-k="crane.jib"><option value="">No jib on crane</option><option value="stow">Folding jib stowed on boom</option></select></div>
+  <label for="c14">Rigging required</label><div><input id="c14" data-k="crane.rig"></div>
+  <label for="c15">Rigging capacity for configuration</label><div><input id="c15" data-k="crane.rigcap"></div>
 </div>
-<div class="g">
-  <div class="full"><label for="c0">Crane library</label><select id="c0" data-k="crane.lib"><option value="">Not listed — type my own</option></select><p class="note" id="libInfo"></p></div>
-  <div><label for="c1">Crane make / model</label><input id="c1" data-k="crane.model"></div>
-  <div><label for="c2">Unit #</label><input id="c2" data-k="crane.unit"></div>
-  <div><label for="c3">Boom length (ft)</label><input id="c3" inputmode="decimal" list="boomList" data-k="crane.boom"><datalist id="boomList"></datalist></div>
-  <div><label for="c4">Radius (ft)</label><input id="c4" inputmode="decimal" data-k="crane.radius"></div>
-  <div><label for="c5">Counterweight</label><input id="c5" list="cwtList" data-k="crane.cwt"><datalist id="cwtList"></datalist></div>
-  <div><label for="c6">Outrigger setup</label><select id="c6" data-k="crane.out"></select></div>
-  <div class="lib hide"><label for="c9">Hook block</label><select id="c9" data-k="crane.block"></select></div>
-  <div class="lib hide"><label for="c10">Jib</label><select id="c10" data-k="crane.jib"><option value="">No jib on crane</option><option value="stow">Folding jib stowed on boom</option></select></div>
-  <div><label for="c7">Parts of line</label><input id="c7" inputmode="numeric" data-k="crane.parts"></div>
-  <div><label for="c8">Matting</label><input id="c8" data-k="crane.mats" placeholder="e.g. Steel 4x8"></div>
-  <div><label for="l1">Load weight (lb)</label><input id="l1" inputmode="decimal" data-k="calc.load" data-n></div>
-  <div><label for="l2">Rigging (lb)</label><input id="l2" inputmode="decimal" data-k="calc.rig" data-n></div>
-  <div><label for="l3">Block / ball (lb)</label><input id="l3" inputmode="decimal" data-k="calc.block" data-n></div>
-  <div><label for="l4">Jib / attachment deduct (lb)</label><input id="l4" inputmode="decimal" data-k="calc.jib" data-n></div>
-  <div><label for="l5">Other deductions (lb)</label><input id="l5" inputmode="decimal" data-k="calc.other" data-n></div>
-  <div><label for="l6">Chart capacity (lb)</label><input id="l6" inputmode="decimal" data-k="calc.cap" data-n></div>
-</div>
-<p class="note" id="lineNote"></p>
+<h3 class="sub">Lift calculation <span style="font-weight:600;font-size:15px">(weights in lb)</span></h3>
+<div class="hi"><b id="pct">–</b><span class="tag" id="ptag">Enter load &amp; capacity</span></div>
+<datalist id="boomList"></datalist><datalist id="blockList"></datalist><div class="calcwrap"><table class="ct" id="ct"></table></div>
+<div class="calcbtns"><button class="btn sm pri" id="addCalc">+ Add calculation</button><button class="btn sm hide" id="rmCalc">Remove last calculation</button></div>
 <p class="note" id="critNote"></p>
+<p class="note">Calculations are based on the given weight and confirmed with the LMI. If there's a big enough difference, do a new evaluation. Always confirm against the crane's load chart and LMI.</p>
 </section>
 
 <style>
@@ -226,12 +243,12 @@ const CRANES=[{id:'ltm1250-5.1',name:'Liebherr LTM 1250-5.1',
 const OUT_DEF=['Fully extended','Mid extension','Retracted','On rubber'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sample=()=>({id:Date.now(),job:{date:today(),time:'07:30',site:'North Plant expansion',loc:'Pipe rack 3, bay 12',permit:'WP-48821',muster:'Gate 4 parking',emerg:'Ch. 3 / 780-555-0100',wx:'Clear, 15 km/h W',scope:'Set 3 pipe spools on rack, tail with loader'},
- crane:{lib:'ltm1250-5.1',model:'Liebherr LTM 1250-5.1',unit:'C-214',boom:'99.5',radius:'60',cwt:'88 t (194,000 lb)',out:"Full 27'3\" x 30'6\"",block:'5',jib:'stow',parts:'3',mats:'Steel 4x8'},
- calc:{load:'8400',rig:'350',block:'1920',jib:'1540',other:'0',cap:'22000'},
+ crane:{lib:'ltm1250-5.1',model:'Liebherr LTM 1250-5.1',unit:'C-214',op:'J. Smith',cwt:'88 t (194,000 lb)',out:"Full 27'3\" x 30'6\"",mats:'Steel 4x8',on:'Main hoist',parts:'3',lcap:'63700',hcap:'68700',block:'5',jib:'stow',rig:'2 x 3/4" slings, 2 shackles',rigcap:'Basket 11,200 lb'},
+ calcs:[{load:'8400',lmi:'',block:'1920',ball:'',rig:'350',jibS:'1540',jibE:'',line:'',other:'',boom:'99.5',r0:'55',r1:'60',ang:'',cap:'22000'}],
  tasks:[{t:'Set outriggers & mats',hazards:[{t:'Ground bearing',c:'Ground checked with site, steel mats under every pad, pads level',pre:'H',post:'L'},{t:'Pinch points',c:'Hands clear of beams and pads, one person directing',pre:'M',post:'L'}]},
   {t:'Make the lift',hazards:[{t:'Power lines',c:'Line 30 m east, spotter on swing side, barricade at 6 m',pre:'H',post:'L'},{t:'Suspended load',c:'Tag lines, no one under load, swing area taped off',pre:'M',post:'L'}]}],
  checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{pic:'',ld:'',sig:'',review:''}});
-const fix=x=>{if(!x.tasks){x.tasks=x.hazards?.length?[{t:'',hazards:x.hazards}]:[];}delete x.hazards;return x};
+const fix=x=>{if(!x.calcs){const o=x.calc||{};x.calcs=[{load:o.load||'',block:o.block||'',rig:o.rig||'',jibS:o.jib||'',other:o.other||'',cap:o.cap||'',boom:x.crane?.boom||'',r1:x.crane?.radius||''}]}delete x.calc;if(!x.tasks){x.tasks=x.hazards?.length?[{t:'',hazards:x.hazards}]:[];}delete x.hazards;return x};
 let f=fix(ls.get('flra-draft',null)||sample());
 const crane=()=>CRANES.find(c=>c.id===f.crane?.lib);
 const lb=n=>Number(n).toLocaleString();
@@ -244,48 +261,63 @@ function brand(){
  $('#taskChips').innerHTML=co.tk.map((h,i)=>`<button data-i="${i}">+ ${esc(h)}</button>`).join('');
  $('#c0').innerHTML='<option value="">Not listed — type my own</option>'+CRANES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
-function libUI(){
- const c=crane();$$('.lib').forEach(e=>e.classList.toggle('hide',!c));
- $('#libInfo').textContent=c?'Travel: '+c.trav:'';
- $('#boomList').innerHTML=(c?c.booms:[]).map(b=>`<option value="${b}">`).join('');
- $('#cwtList').innerHTML=(c?c.cwt:[]).map(([t,l])=>`<option value="${t} t (${lb(l)} lb)">`).join('');
- const outs=c?c.out:OUT_DEF,cur=f.crane?.out||'';
- $('#c6').innerHTML='<option></option>'+outs.concat(cur&&!outs.includes(cur)?[cur]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#c6').value=cur;
- $('#c9').innerHTML='<option value="">Pick a block</option>'+(c?c.blocks:[]).map(([t,r,w],i)=>`<option value="${i}">${t} t block — ${lb(w)} lb</option>`).join('');$('#c9').value=f.crane?.block??'';
- $('#c10').value=f.crane?.jib||'';
-}
-function jibDeduct(c,boom){const b=num(boom);let i=0;c.booms.forEach((x,k)=>{if(x<=b)i=k});return c.jibStow[i]}
-function libChange(k){
- const c=crane();f.calc=f.calc||{};
- if(k==='crane.lib'){if(c){f.crane.model=c.name}libUI();}
- if(c&&k==='crane.block'&&f.crane.block!=='')f.calc.block=String(c.blocks[+f.crane.block][2]);
- if(c&&(k==='crane.jib'||k==='crane.boom'||k==='crane.lib'))f.calc.jib=f.crane.jib==='stow'&&f.crane.boom?String(jibDeduct(c,f.crane.boom)):(f.crane.jib==='stow'?f.calc.jib:'0');
- $$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=get(el.dataset.k)});calc();
-}
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],f)??'';
 function setp(p,v){const k=p.split('.');let o=f;k.slice(0,-1).forEach(x=>o=o[x]=o[x]||{});o[k.at(-1)]=v}
 const save=()=>ls.set('flra-draft',f);
 const num=v=>parseFloat(String(v).replace(/[^0-9.]/g,''))||0;
 const fmt=n=>Math.round(n).toLocaleString()+' lb';
-
-function calc(){
- const c=f.calc||{},parts=['load','rig','block','jib','other'].map(k=>num(c[k]));
- parts.forEach((v,i)=>$('#s'+(i+1)).textContent=fmt(v));
- const g=parts.reduce((a,b)=>a+b,0),cap=num(c.cap),p=cap?g/cap*100:0,crit=num(co.crit)||75;
- $('#gross').textContent=fmt(g);$('#pct').textContent=cap?p.toFixed(1)+'%':'0%';
- const col=p>100?'var(--bad)':p>=crit?'var(--warn)':'var(--ok)';
- $('#pbar').style.width=Math.min(p,100)+'%';$('#pbar').style.background=col;
- const t=$('#ptag');t.style.background=cap?col:'var(--mut)';
- t.textContent=!cap?'Enter load & capacity':p>100?'Over capacity — do not lift':p>=crit?'Critical lift':'Standard lift';
- $('#critNote').textContent=`Critical lift threshold is set at ${crit}% in Company setup.`;
- const cr=crane(),pts=parseInt(f.crane?.parts),ln=$('#lineNote');ln.style.color='';
- if(cr&&pts>0){const lp=cr.line[Math.min(pts,cr.line.length)-1],hook=parts[0]+parts[1]+parts[2]+parts[4];
-  ln.textContent=pts>cr.line.length?`Library lists line pull up to ${cr.line.length} parts.`:`Max line pull at ${pts} parts: ${fmt(lp)}. Hook load ${fmt(hook)}${hook>lp?' — over line pull, add parts':' — OK'}.`;
-  if(hook>lp)ln.style.color='var(--bad)';}
- else ln.textContent='';
+const ROWS=[['load','Load weight (as provided)',1],['lmi','LMI reading (load suspended)',0],['block','Block weight',1],['ball','Ball weight',1],['rig','Rigging weight',1],['jib','Jib weight (stowed / erected)',1],['line','Hoist line weight',1],['other','Other (specify)',1],['TOT'],['boom','Boom length (ft)'],['r0','Initial radius (ft)'],['r1','Set radius (ft)'],['ang','Main boom angle (°)'],['cap','Gross capacity (lb)'],['PCT']];
+function libUI(){
+ const c=crane();$$('.lib').forEach(e=>e.classList.toggle('hide',!c));
+ $('#libInfo').textContent=c?'Travel: '+c.trav:'';
+ $('#boomList').innerHTML=(c?c.booms:[]).map(b=>`<option value="${b}">`).join('');
+ $('#cwtList').innerHTML=(c?c.cwt:[]).map(([t,l])=>`<option value="${t} t (${lb(l)} lb)">`).join('');
+ $('#blockList').innerHTML=(c?c.blocks:[]).map(([t,r,w])=>`<option value="${w}" label="${t} t block">`).join('');
+ const outs=c?c.out:OUT_DEF,cur=f.crane?.out||'';
+ $('#c6').innerHTML='<option></option>'+outs.concat(cur&&!outs.includes(cur)?[cur]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#c6').value=cur;
+ $('#c9').innerHTML='<option value="">Pick a block</option>'+(c?c.blocks:[]).map(([t,r,w],i)=>`<option value="${i}">${t} t block — ${lb(w)} lb (rated ${lb(r)} lb)</option>`).join('');$('#c9').value=f.crane?.block??'';
+ $('#c10').value=f.crane?.jib||'';
 }
-
-function fields(){libUI();$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));calc();hz();ck();crew()}
+function jibDeduct(c,boom){const b=num(boom);let i=0;c.booms.forEach((x,k)=>{if(x<=b)i=k});return c.jibStow[i]}
+function autoFill(){
+ const c=crane();if(!c)return;const cr=f.crane;
+ const p=parseInt(cr.parts);if(p>0&&p<=c.line.length)cr.lcap=String(c.line[p-1]);
+ if(cr.block!==''&&cr.block!=null&&c.blocks[+cr.block]){cr.hcap=String(c.blocks[+cr.block][1]);f.calcs.forEach(k=>k.block=String(c.blocks[+cr.block][2]))}
+ f.calcs.forEach(k=>{k.jibS=cr.jib==='stow'&&k.boom?String(jibDeduct(c,k.boom)):(cr.jib==='stow'?k.jibS:'')});
+}
+function libChange(k){
+ const c=crane();
+ if(k==='crane.lib'&&c)f.crane.model=c.name;
+ if(k==='crane.lib')libUI();
+ autoFill();
+ $$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=get(el.dataset.k)});
+ $$('#ct input').forEach(el=>{if(el!==document.activeElement)el.value=f.calcs[+el.dataset.ci][el.dataset.cf]||''});
+ calc();
+}
+const tot=k=>['load','block','ball','rig','jibS','jibE','line','other'].reduce((a,x)=>a+num(k[x]),0);
+function table(){
+ const n=f.calcs.length,inp=(ci,cf,ph='',list='')=>`<input data-ci="${ci}" data-cf="${cf}" inputmode="decimal" ${list?`list="${list}"`:''} placeholder="${ph}" value="${esc(f.calcs[ci][cf]||'')}" aria-label="Calc ${ci+1} ${cf}">`;
+ $('#ct').innerHTML=`<thead><tr><th></th>${f.calcs.map((_,i)=>`<th>Calculation #${i+1}</th>`).join('')}</tr></thead><tbody>`+ROWS.map(([k,l])=>{
+  if(k==='TOT')return `<tr class="tot"><td>TOTAL LOAD WEIGHT</td>${f.calcs.map((_,i)=>`<td class="out" id="tot${i}"></td>`).join('')}</tr>`;
+  if(k==='PCT')return `<tr class="pct"><td>Capacity margin (%)<br><small style="font-weight:400">Total load ÷ gross capacity × 100</small></td>${f.calcs.map((_,i)=>`<td id="pc${i}"></td>`).join('')}</tr>`;
+  if(k==='jib')return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td class="two">${inp(i,'jibS','Stowed')}${inp(i,'jibE','Erected')}</td>`).join('')}</tr>`;
+  if(k==='other')return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td class="two"><input data-ci="${i}" data-cf="otherD" placeholder="What" value="${esc(f.calcs[i].otherD||'')}" style="text-align:left" aria-label="Calc ${i+1} other item">${inp(i,'other','lb')}</td>`).join('')}</tr>`;
+  return `<tr><td>${l}</td>${f.calcs.map((_,i)=>`<td>${inp(i,k,'',k==='boom'?'boomList':k==='block'?'blockList':'')}</td>`).join('')}</tr>`}).join('')+'</tbody>';
+ $('#rmCalc').classList.toggle('hide',n<2);calc();
+}
+function calc(){
+ const crit=num(co.crit)||75,lc=num(f.crane?.lcap),hc=num(f.crane?.hcap);let hi=-1;
+ f.calcs.forEach((k,i)=>{const t=tot(k),cap=num(k.cap),p=cap?t/cap*100:NaN,hook=t-num(k.jibS)-num(k.jibE);
+  const T=$('#tot'+i),P=$('#pc'+i);if(!T)return;
+  T.innerHTML=t?fmt(t)+((lc&&hook>lc)?'<span class="warn">Over line cap</span>':'')+((hc&&hook>hc)?'<span class="warn">Over hook cap</span>':''):'';
+  P.textContent=isNaN(p)?'':p.toFixed(1)+' %';P.style.background=isNaN(p)?'':p>100?'var(--bad)':p>=crit?'var(--warn)':'var(--ok)';
+  if(!isNaN(p)&&p>hi)hi=p});
+ const t=$('#ptag');$('#pct').textContent=hi<0?'–':hi.toFixed(1)+'%';
+ const col=hi>100?'var(--bad)':hi>=crit?'var(--warn)':'var(--ok)';t.style.background=hi<0?'var(--mut)':col;
+ t.textContent=hi<0?'Enter load & capacity':(f.calcs.length>1?'Highest: ':'')+(hi>100?'Over capacity — do not lift':hi>=crit?'Critical lift':'Standard lift');
+ $('#critNote').textContent=`Critical lift threshold is set at ${crit}% in Company setup.`;
+}
+function fields(){libUI();$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));table();hz();ck();crew()}
 
 function hz(){
  $('#hzList').innerHTML=(f.tasks||[]).map((t,ti)=>`<div class="task" data-t="${ti}">
@@ -326,12 +358,13 @@ function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!=
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 
 document.addEventListener('input',e=>{const el=e.target;
- if(el.dataset.k){setp(el.dataset.k,el.value);if(el.dataset.k.startsWith('calc'))calc();if(el.dataset.k==='crane.boom')libChange('crane.boom');if(el.dataset.k==='crane.parts')calc();save()}
+ if(el.dataset.k){setp(el.dataset.k,el.value);if(/^crane\.(parts|lcap|hcap)$/.test(el.dataset.k)){if(el.dataset.k==='crane.parts')libChange('crane.parts');else calc()}save()}
+ if(el.dataset.cf){const k=f.calcs[+el.dataset.ci];k[el.dataset.cf]=el.value;if(el.dataset.cf==='boom')libChange('boom');else calc();save()}
  const tk=el.closest('.task');
  if(tk&&el.dataset.tt!==undefined){f.tasks[+tk.dataset.t].t=el.value;save()}
  const h=el.closest('.hz');if(tk&&h&&el.dataset.h){f.tasks[+tk.dataset.t].hazards[+h.dataset.i][el.dataset.h]=el.value;save()}
  const c=el.closest('.crew');if(c&&el.dataset.c){f.crew[+c.dataset.i][el.dataset.c]=el.value;save()}});
-document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){setp(k,e.target.value);if(/^crane\.(lib|block|jib|boom)$/.test(k))libChange(k);save()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){setp(k,e.target.value);if(/^crane\.(lib|block|jib)$/.test(k))libChange(k);save()}});
 
 $('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tk=b.closest('.task');if(!tk)return;const t=f.tasks[+tk.dataset.t];
  if(b.dataset.tdel!==undefined)return confirmIt('Remove task?','This task and all its hazards will be deleted.',()=>{f.tasks.splice(+tk.dataset.t,1);hz();save()});
@@ -339,6 +372,8 @@ $('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t
  const hzEl=b.closest('.hz');if(!hzEl)return;const i=+hzEl.dataset.i;
  if(b.dataset.del!==undefined)confirmIt('Remove hazard?','This hazard and its controls will be deleted.',()=>{t.hazards.splice(i,1);hz();save()});
  else if(b.dataset.v){t.hazards[i][b.parentElement.dataset.r]=b.dataset.v;hz();save()}};
+$('#addCalc').onclick=()=>{const l=f.calcs[f.calcs.length-1]||{};f.calcs.push({block:l.block||'',ball:l.ball||'',rig:l.rig||'',boom:l.boom||'',jibS:l.jibS||''});table();save()};
+$('#rmCalc').onclick=()=>confirmIt('Remove last calculation?','Calculation #'+f.calcs.length+' will be deleted.',()=>{f.calcs.pop();table();save()});
 $('#addTask').onclick=()=>{f.tasks.push({t:'',hazards:[]});hz();save()};
 $('#taskChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;f.tasks.push({t:co.tk[+b.dataset.i],hazards:[]});hz();save()};
 $('#ckList').onclick=e=>{const b=e.target.closest('.yn button');if(!b)return;f.checks=f.checks||{};const q=b.parentElement.dataset.q;f.checks[q]=f.checks[q]===b.textContent?'':b.textContent;ck();save()};
@@ -367,7 +402,7 @@ $('#saveNow').onclick=()=>{const a=ls.get('flra-saved',[]).filter(s=>s.id!==f.id
 $('#svList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=ls.get('flra-saved',[]);
  if(b.dataset.o!==undefined){f=fix(JSON.parse(JSON.stringify(a[+b.dataset.o])));save();fields();$('#saved').classList.add('hide')}
  if(b.dataset.x!==undefined)confirmIt('Delete saved FLRA?','This can\'t be undone.',()=>{a.splice(+b.dataset.x,1);ls.set('flra-saved',a);svList();open('#saved')})};
-$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today()},crane:{},calc:{},tasks:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job')});
+$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today()},crane:{},calcs:[{}],tasks:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job')});
 $('#bPrint').onclick=()=>{$$('.tab').forEach(s=>s.classList.remove('hide'));try{window.print()}catch(e){}};
 addEventListener('afterprint',()=>show($('#tabs [aria-selected=true]')?.dataset.t||'job'));
 
