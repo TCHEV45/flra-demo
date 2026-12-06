@@ -290,7 +290,7 @@ function autoFill(){
 function libChange(k){
  const c=crane();
  if(k==='crane.lib'&&c)f.crane.model=c.name;
- if(k==='crane.lib')libUI();
+ if(k==='crane.lib'){libUI();table()}
  autoFill();
  $$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=get(el.dataset.k)});
  if(c)$('#c7s').value=f.crane.parts||'';
@@ -306,6 +306,8 @@ function table(){
   if(key==='PCT')return `<div class="cr pct" id="pcr${i}"><span>Capacity margin</span><b id="pc${i}">–</b><small>Total load ÷ gross capacity × 100</small></div>`;
   if(key==='jib')return `<div class="cr"><span>${l}</span><div class="two">${inp(i,'jibS','Stowed')}${inp(i,'jibE','Erected')}</div></div>`;
   if(key==='other')return `<div class="cr"><span>${l}</span><div class="two">${inp(i,'otherD','What','','left')}${inp(i,'other','lb')}</div></div>`;
+  if(key==='boom'&&crane()){const c=crane(),v=k.boom||'',ins=c.booms.map(String).includes(String(num(v)))&&v!=='';
+   return `<div class="cr"><span>${l}</span><div><select data-bsel="${i}" aria-label="Calc ${i+1} boom length"><option value="">Pick boom length</option>${c.booms.map(b=>`<option value="${b}" ${ins&&num(v)===b?'selected':''}>${b} ft</option>`).join('')}<option value="__o" ${v&&!ins?'selected':''}>Other — type it in</option></select>${inp(i,'boom','ft').replace('<input','<input class="'+(v&&!ins?'':'hide')+'" style="margin-top:4px"')}</div></div>`}
   if(key==='ang')return `<div class="cr"><span>${l}</span>${inp(i,'ang','')}<small id="an${i}"></small></div>`;
   return `<div class="cr"><span>${l}</span>${inp(i,key,'',key==='boom'?'boomList':key==='block'?'blockList':'')}</div>`}).join('')+'</div>').join('');
  $('#rmCalc').classList.toggle('hide',f.calcs.length<2);calc();
@@ -383,6 +385,9 @@ $('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t
  const hzEl=b.closest('.hz');if(!hzEl)return;const i=+hzEl.dataset.i;
  if(b.dataset.del!==undefined)confirmIt('Remove hazard?','This hazard and its controls will be deleted.',()=>{t.hazards.splice(i,1);hz();save()});
  else if(b.dataset.v){t.hazards[i][b.parentElement.dataset.r]=b.dataset.v;hz();save()}};
+$('#ct').addEventListener('change',e=>{const sel=e.target.closest('[data-bsel]');if(!sel)return;const i=+sel.dataset.bsel,k=f.calcs[i],box=$(`[data-ci="${i}"][data-cf="boom"]`);
+ if(sel.value==='__o'){box.classList.remove('hide');k.boom='';box.value='';box.focus()}else{k.boom=sel.value;box.value=sel.value;box.classList.add('hide')}
+ autoAng(k);libChange('boom');save()});
 $('#c5s').onchange=e=>{const v=e.target.value;if(v==='__o'){$('#c5').classList.remove('hide');f.crane.cwt='';$('#c5').value='';$('#c5').focus()}else{f.crane.cwt=v;$('#c5').value=v;$('#c5').classList.add('hide')}save()};
 $('#c7s').onchange=e=>{f.crane.parts=e.target.value;libChange('crane.parts');save()};
 $('#addCalc').onclick=()=>{const l=f.calcs[f.calcs.length-1]||{};f.calcs.push({block:l.block||'',ball:l.ball||'',rig:l.rig||'',boom:l.boom||'',jibS:l.jibS||''});table();save()};
