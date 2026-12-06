@@ -101,13 +101,16 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   </div>
 </div>
 <div class="g">
+  <div class="full"><label for="c0">Crane library</label><select id="c0" data-k="crane.lib"><option value="">Not listed — type my own</option></select><p class="note" id="libInfo"></p></div>
   <div><label for="c1">Crane make / model</label><input id="c1" data-k="crane.model"></div>
   <div><label for="c2">Unit #</label><input id="c2" data-k="crane.unit"></div>
-  <div><label for="c3">Boom length (ft)</label><input id="c3" inputmode="decimal" data-k="crane.boom"></div>
+  <div><label for="c3">Boom length (ft)</label><input id="c3" inputmode="decimal" list="boomList" data-k="crane.boom"><datalist id="boomList"></datalist></div>
   <div><label for="c4">Radius (ft)</label><input id="c4" inputmode="decimal" data-k="crane.radius"></div>
-  <div><label for="c5">Counterweight (lb)</label><input id="c5" data-k="crane.cwt"></div>
-  <div><label for="c6">Outrigger setup</label><select id="c6" data-k="crane.out"><option></option><option>Fully extended</option><option>Mid extension</option><option>Retracted</option><option>On rubber</option></select></div>
-  <div><label for="c7">Parts of line</label><input id="c7" data-k="crane.parts"></div>
+  <div><label for="c5">Counterweight</label><input id="c5" list="cwtList" data-k="crane.cwt"><datalist id="cwtList"></datalist></div>
+  <div><label for="c6">Outrigger setup</label><select id="c6" data-k="crane.out"></select></div>
+  <div class="lib hide"><label for="c9">Hook block</label><select id="c9" data-k="crane.block"></select></div>
+  <div class="lib hide"><label for="c10">Jib</label><select id="c10" data-k="crane.jib"><option value="">No jib on crane</option><option value="stow">Folding jib stowed on boom</option></select></div>
+  <div><label for="c7">Parts of line</label><input id="c7" inputmode="numeric" data-k="crane.parts"></div>
   <div><label for="c8">Matting</label><input id="c8" data-k="crane.mats" placeholder="e.g. Steel 4x8"></div>
   <div><label for="l1">Load weight (lb)</label><input id="l1" inputmode="decimal" data-k="calc.load" data-n></div>
   <div><label for="l2">Rigging (lb)</label><input id="l2" inputmode="decimal" data-k="calc.rig" data-n></div>
@@ -116,13 +119,18 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="l5">Other deductions (lb)</label><input id="l5" inputmode="decimal" data-k="calc.other" data-n></div>
   <div><label for="l6">Chart capacity (lb)</label><input id="l6" inputmode="decimal" data-k="calc.cap" data-n></div>
 </div>
+<p class="note" id="lineNote"></p>
 <p class="note" id="critNote"></p>
 </section>
 
 <style>
-.hz{border:2px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.task{border:2px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px;border-left:8px solid var(--brand)}
+.task>.hd{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
+.task h3{font-size:24px}
+.hz{border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;background:var(--soft)}
 .hz .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
-.hz h3{font-size:20px}
+.hz h4{margin:0;font-size:17px}
+.hz input,.hz textarea{background:var(--paper)}
 .risk{display:flex;gap:6px;flex-wrap:wrap}
 .risk button{min-height:40px;min-width:52px;border:2px solid var(--line);border-radius:6px;background:var(--paper);font-weight:700;cursor:pointer}
 .risk button.on[data-v=L]{background:var(--ok);color:#fff;border-color:var(--ok)}
@@ -131,8 +139,8 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chips button{border:2px dashed var(--line);background:none;border-radius:20px;padding:6px 12px;min-height:38px;cursor:pointer;font-weight:600}
 </style>
-<section class="sec tab" data-tab="haz"><h2>Hazards &amp; controls <button class="btn sm pri" id="addHz">+ Hazard</button></h2>
-<p class="note" style="margin:0 0 8px">Quick add:</p><div class="chips" id="chips"></div>
+<section class="sec tab" data-tab="haz"><h2>Tasks &amp; hazards <button class="btn sm pri" id="addTask">+ Task</button></h2>
+<p class="note" style="margin:0 0 8px">Quick-add a task:</p><div class="chips" id="taskChips"></div>
 <div id="hzList"></div></section>
 
 <style>
@@ -172,7 +180,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 .sv{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft)}
 .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
 .pw{text-align:center;color:var(--mut);font-size:13px;padding:0 0 30px}
-@media print{.top{background:#fff;color:#000}.top .co p{color:#333}.acts,.tabs,.demo,.chips,#addHz,#addCrew,.hz .btn,.crew .btn,.ov{display:none!important}.tab{display:block!important;break-inside:avoid}body{background:#fff}.sec{border-width:1px}}
+@media print{.top{background:#fff;color:#000}.top .co p{color:#333}.acts,.tabs,.demo,.chips,#addTask,#addCrew,.hz .btn,.task .btn,.crew .btn,.ov{display:none!important}.tab{display:block!important;break-inside:avoid}body{background:#fff}.sec{border-width:1px}}
 </style>
 <div class="ov hide" id="setup" role="dialog" aria-label="Company setup"><div class="pan">
   <h2>Company setup</h2>
@@ -184,6 +192,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
     <div><label for="s_crit">Critical lift at (%)</label><input id="s_crit" inputmode="decimal"></div>
     <div class="full"><label for="s_logo">Logo</label><input id="s_logo" type="file" accept="image/*"></div>
     <div class="full"><label for="s_ck">Checklist items (one per line)</label><textarea id="s_ck" rows="6"></textarea></div>
+    <div class="full"><label for="s_tk">Quick-add tasks (one per line)</label><textarea id="s_tk" rows="4"></textarea></div>
     <div class="full"><label for="s_hz">Quick-add hazards (one per line)</label><textarea id="s_hz" rows="4"></textarea></div>
   </div>
   <div class="foot"><button class="btn" id="s_reset">Reset to default</button><button class="btn" data-close>Cancel</button><button class="btn pri" id="s_save">Save setup</button></div>
@@ -203,22 +212,55 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF={name:'Acme Crane Services',title:'Crane Lift FLRA',no:'Form SF-101',col:'#ff6a00',crit:'75',logo:'',
  ck:['Crane inspection / daily walkaround done','Load chart in cab matches configuration','Ground conditions & matting checked','Overhead power lines identified & clearances set','Rigging inspected & rated for the load','Swing radius barricaded','Tag lines in use','Signal person assigned & signals agreed','LMI / RCL set to actual configuration','Wind within manufacturer limits','Load weight verified','Everyone on crew briefed on lift plan'],
- hz:['Power lines','Pinch points','Swing radius','Ground bearing','Wind','Suspended load','Blind lift','Congested area','Overhead obstructions','Slips, trips & falls']};
-let co=Object.assign({},DEF,ls.get('flra-co',{}));
+ hz:['Power lines','Pinch points','Swing radius','Ground bearing','Wind','Suspended load','Blind lift','Congested area','Overhead obstructions','Slips, trips & falls'],
+ tk:['Travel to site & position crane','Set outriggers & mats','Rig up / assemble','Make the lift','De-rig & tear down']};
+let co=Object.assign({},DEF,ls.get('flra-co',{}));if(!co.tk)co.tk=DEF.tk;
+// Crane library: data from the Liebherr LTM 1250-5.1 chart book. cwt [t, lb]; blocks [t, rated lb, block weight lb]; line = max line pull (lb) by parts of line; jibStow = stowed-jib deduction (lb) per boom length.
+const CRANES=[{id:'ltm1250-5.1',name:'Liebherr LTM 1250-5.1',
+ out:["Full 27'3\" x 30'6\"","VarioBase 8'9\" – 27'3\" wide x 30'6\""],trav:"10'2\" wide, 13'1\" high (12'9\" lowered) on 525/80 R 25 tires",
+ cwt:[[5,11000],[11,24000],[16,35000],[21,46000],[26,57000],[31,68000],[33,73000],[36,79000],[38,84000],[41,90000],[43,95000],[46,101000],[48,106000],[53,117000],[58,128000],[63,139000],[68,150000],[73,161000],[78,172000],[88,194000]],
+ line:[21200,42400,63700,84900,106200,127400,148600,169900,191100,212400,233600,254800,276100],
+ blocks:[[151.0,332800,7500],[151.0,332800,4410],[134.0,295500,3750],[107.7,237300,3530],[70.6,155600,3200],[31.2,68700,1920],[31.2,68700,1850],[10.5,23200,1100]],
+ booms:[42.8,57,71.2,73.6,85.3,99.5,104.4,113.7,127.9,135.2,142,156.2,166,170.3,180.2,184.5,194.4,196.8],
+ jibStow:[3750,3310,2210,2210,1760,1540,1540,1320,1320,1100,1100,1100,880,880,880,880,880,880]}];
+const OUT_DEF=['Fully extended','Mid extension','Retracted','On rubber'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sample=()=>({id:Date.now(),job:{date:today(),time:'07:30',site:'North Plant expansion',loc:'Pipe rack 3, bay 12',permit:'WP-48821',muster:'Gate 4 parking',emerg:'Ch. 3 / 780-555-0100',wx:'Clear, 15 km/h W',scope:'Set 3 pipe spools on rack, tail with loader'},
- crane:{model:'100 t all terrain',unit:'C-214',boom:'110',radius:'60',cwt:'Full',out:'Fully extended',parts:'6',mats:'Steel 4x8'},
- calc:{load:'8400',rig:'350',block:'1250',jib:'0',other:'0',cap:'16900'},
- hazards:[{t:'Power lines',c:'Line 30 m east, spotter on swing side, barricade at 6 m',pre:'H',post:'L'},{t:'Suspended load',c:'Tag lines, no one under load, swing area taped off',pre:'M',post:'L'}],
+ crane:{lib:'ltm1250-5.1',model:'Liebherr LTM 1250-5.1',unit:'C-214',boom:'99.5',radius:'60',cwt:'88 t (194,000 lb)',out:"Full 27'3\" x 30'6\"",block:'5',jib:'stow',parts:'3',mats:'Steel 4x8'},
+ calc:{load:'8400',rig:'350',block:'1920',jib:'1540',other:'0',cap:'22000'},
+ tasks:[{t:'Set outriggers & mats',hazards:[{t:'Ground bearing',c:'Ground checked with site, steel mats under every pad, pads level',pre:'H',post:'L'},{t:'Pinch points',c:'Hands clear of beams and pads, one person directing',pre:'M',post:'L'}]},
+  {t:'Make the lift',hazards:[{t:'Power lines',c:'Line 30 m east, spotter on swing side, barricade at 6 m',pre:'H',post:'L'},{t:'Suspended load',c:'Tag lines, no one under load, swing area taped off',pre:'M',post:'L'}]}],
  checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{pic:'',ld:'',sig:'',review:''}});
-let f=ls.get('flra-draft',null)||sample();
+const fix=x=>{if(!x.tasks){x.tasks=x.hazards?.length?[{t:'',hazards:x.hazards}]:[];}delete x.hazards;return x};
+let f=fix(ls.get('flra-draft',null)||sample());
+const crane=()=>CRANES.find(c=>c.id===f.crane?.lib);
+const lb=n=>Number(n).toLocaleString();
 
 function brand(){
  document.documentElement.style.setProperty('--brand',co.col);
  $('#coName').textContent=co.name;$('#formTitle').textContent=co.title;$('#formNo').textContent=co.no;document.title=co.title;
  const L=$('#logo');L.textContent='';
  if(co.logo){const i=new Image();i.src=co.logo;i.alt=co.name+' logo';L.append(i)}else L.textContent=co.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
- $('#chips').innerHTML=co.hz.map((h,i)=>`<button data-i="${i}">+ ${esc(h)}</button>`).join('');
+ $('#taskChips').innerHTML=co.tk.map((h,i)=>`<button data-i="${i}">+ ${esc(h)}</button>`).join('');
+ $('#c0').innerHTML='<option value="">Not listed — type my own</option>'+CRANES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
+function libUI(){
+ const c=crane();$$('.lib').forEach(e=>e.classList.toggle('hide',!c));
+ $('#libInfo').textContent=c?'Travel: '+c.trav:'';
+ $('#boomList').innerHTML=(c?c.booms:[]).map(b=>`<option value="${b}">`).join('');
+ $('#cwtList').innerHTML=(c?c.cwt:[]).map(([t,l])=>`<option value="${t} t (${lb(l)} lb)">`).join('');
+ const outs=c?c.out:OUT_DEF,cur=f.crane?.out||'';
+ $('#c6').innerHTML='<option></option>'+outs.concat(cur&&!outs.includes(cur)?[cur]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#c6').value=cur;
+ $('#c9').innerHTML='<option value="">Pick a block</option>'+(c?c.blocks:[]).map(([t,r,w],i)=>`<option value="${i}">${t} t block — ${lb(w)} lb</option>`).join('');$('#c9').value=f.crane?.block??'';
+ $('#c10').value=f.crane?.jib||'';
+}
+function jibDeduct(c,boom){const b=num(boom);let i=0;c.booms.forEach((x,k)=>{if(x<=b)i=k});return c.jibStow[i]}
+function libChange(k){
+ const c=crane();f.calc=f.calc||{};
+ if(k==='crane.lib'){if(c){f.crane.model=c.name}libUI();}
+ if(c&&k==='crane.block'&&f.crane.block!=='')f.calc.block=String(c.blocks[+f.crane.block][2]);
+ if(c&&(k==='crane.jib'||k==='crane.boom'||k==='crane.lib'))f.calc.jib=f.crane.jib==='stow'&&f.crane.boom?String(jibDeduct(c,f.crane.boom)):(f.crane.jib==='stow'?f.calc.jib:'0');
+ $$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=get(el.dataset.k)});calc();
 }
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],f)??'';
 function setp(p,v){const k=p.split('.');let o=f;k.slice(0,-1).forEach(x=>o=o[x]=o[x]||{});o[k.at(-1)]=v}
@@ -236,16 +278,26 @@ function calc(){
  const t=$('#ptag');t.style.background=cap?col:'var(--mut)';
  t.textContent=!cap?'Enter load & capacity':p>100?'Over capacity — do not lift':p>=crit?'Critical lift':'Standard lift';
  $('#critNote').textContent=`Critical lift threshold is set at ${crit}% in Company setup.`;
+ const cr=crane(),pts=parseInt(f.crane?.parts),ln=$('#lineNote');ln.style.color='';
+ if(cr&&pts>0){const lp=cr.line[Math.min(pts,cr.line.length)-1],hook=parts[0]+parts[1]+parts[2]+parts[4];
+  ln.textContent=pts>cr.line.length?`Library lists line pull up to ${cr.line.length} parts.`:`Max line pull at ${pts} parts: ${fmt(lp)}. Hook load ${fmt(hook)}${hook>lp?' — over line pull, add parts':' — OK'}.`;
+  if(hook>lp)ln.style.color='var(--bad)';}
+ else ln.textContent='';
 }
 
-function fields(){$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));calc();hz();ck();crew()}
+function fields(){libUI();$$('[data-k]').forEach(el=>el.value=get(el.dataset.k));calc();hz();ck();crew()}
 
 function hz(){
- $('#hzList').innerHTML=(f.hazards||[]).map((h,i)=>`<div class="hz" data-i="${i}">
- <div class="hd"><h3>Hazard ${i+1}</h3><button class="btn sm" data-del="${i}">Remove</button></div>
- <label for="ht${i}">Hazard</label><input id="ht${i}" data-h="t" value="${esc(h.t)}">
- <label for="hc${i}" style="margin-top:8px">Controls</label><textarea id="hc${i}" rows="2" data-h="c">${esc(h.c)}</textarea>
- <div class="g" style="margin-top:8px">${['pre','post'].map(r=>`<div><label>${r==='pre'?'Risk before controls':'Risk after controls'}</label><div class="risk" data-r="${r}">${['L','M','H'].map(v=>`<button data-v="${v}" class="${h[r]===v?'on':''}" aria-pressed="${h[r]===v}">${v}</button>`).join('')}</div></div>`).join('')}</div></div>`).join('')||'<p class="note">No hazards yet. Tap a quick-add or + Hazard.</p>';
+ $('#hzList').innerHTML=(f.tasks||[]).map((t,ti)=>`<div class="task" data-t="${ti}">
+ <div class="hd"><h3>Task ${ti+1}</h3><button class="btn sm" data-tdel>Remove task</button></div>
+ <label for="tt${ti}">Task / job step</label><input id="tt${ti}" data-tt value="${esc(t.t)}">
+ ${(t.hazards||[]).map((h,i)=>`<div class="hz" data-i="${i}">
+ <div class="hd"><h4>Hazard ${ti+1}.${i+1}</h4><button class="btn sm" data-del>Remove</button></div>
+ <label for="ht${ti}_${i}">Hazard</label><input id="ht${ti}_${i}" data-h="t" value="${esc(h.t)}">
+ <label for="hc${ti}_${i}" style="margin-top:8px">Controls</label><textarea id="hc${ti}_${i}" rows="2" data-h="c">${esc(h.c)}</textarea>
+ <div class="g" style="margin-top:8px">${['pre','post'].map(r=>`<div><label>${r==='pre'?'Risk before controls':'Risk after controls'}</label><div class="risk" data-r="${r}">${['L','M','H'].map(v=>`<button data-v="${v}" class="${h[r]===v?'on':''}" aria-pressed="${h[r]===v}">${v}</button>`).join('')}</div></div>`).join('')}</div></div>`).join('')}
+ <p class="note" style="margin:10px 0 6px">Add a hazard to this task:</p>
+ <div class="chips">${co.hz.map((h,i)=>`<button data-qh="${i}">+ ${esc(h)}</button>`).join('')}<button data-qh="-1">+ Other hazard</button></div></div>`).join('')||'<p class="note">No tasks yet. Tap a quick-add or + Task, then add the hazards for each one.</p>';
 }
 function ck(){
  $('#ckList').innerHTML=co.ck.map((q,i)=>`<div class="ck"><span>${esc(q)}</span><div class="yn" data-q="${esc(q)}">${['Yes','No','N/A'].map(v=>`<button class="${f.checks?.[q]===v?'on':''}" aria-pressed="${f.checks?.[q]===v}">${v}</button>`).join('')}</div></div>`).join('');
@@ -259,7 +311,7 @@ function crew(){
  $$('.crew').forEach(el=>pad(el,+el.dataset.i));
 }
 function pad(el,i){
- const cv=el.querySelector('canvas'),x=cv.getContext('2d'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+ const cv=el.querySelector('canvas'),x=cv.getContext('2d'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!x)return;
  cv.width=r.width*d;cv.height=r.height*d;x.scale(d,d);x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#111';
  const s=f.crew[i].s;if(s){const im=new Image();im.onload=()=>x.drawImage(im,0,0,r.width,r.height);im.src=s;el.querySelector('span').style.display='none'}
  let on=false;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
@@ -268,22 +320,27 @@ function pad(el,i){
  cv.onpointerup=()=>{if(!on)return;on=false;f.crew[i].s=cv.toDataURL();save()};
 }
 
-const tabs=[['job','Job info'],['crane','Crane & lift calc'],['haz','Hazards'],['chk','Checklist'],['sign','Sign-off']];
+const tabs=[['job','Job info'],['crane','Crane & lift calc'],['haz','Tasks & hazards'],['chk','Checklist'],['sign','Sign-off']];
 $('#tabs').innerHTML=tabs.map(([k,t])=>`<button role="tab" data-t="${k}">${t}</button>`).join('');
 function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));if(k==='sign')crew()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 
 document.addEventListener('input',e=>{const el=e.target;
- if(el.dataset.k){setp(el.dataset.k,el.value);if(el.dataset.k.startsWith('calc'))calc();save()}
- const h=el.closest('.hz');if(h&&el.dataset.h){f.hazards[+h.dataset.i][el.dataset.h]=el.value;save()}
+ if(el.dataset.k){setp(el.dataset.k,el.value);if(el.dataset.k.startsWith('calc'))calc();if(el.dataset.k==='crane.boom')libChange('crane.boom');if(el.dataset.k==='crane.parts')calc();save()}
+ const tk=el.closest('.task');
+ if(tk&&el.dataset.tt!==undefined){f.tasks[+tk.dataset.t].t=el.value;save()}
+ const h=el.closest('.hz');if(tk&&h&&el.dataset.h){f.tasks[+tk.dataset.t].hazards[+h.dataset.i][el.dataset.h]=el.value;save()}
  const c=el.closest('.crew');if(c&&el.dataset.c){f.crew[+c.dataset.i][el.dataset.c]=el.value;save()}});
-document.addEventListener('change',e=>{if(e.target.dataset.k){setp(e.target.dataset.k,e.target.value);save()}});
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){setp(k,e.target.value);if(/^crane\.(lib|block|jib|boom)$/.test(k))libChange(k);save()}});
 
-$('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.hz').dataset.i;
- if(b.dataset.del!==undefined)confirmIt('Remove hazard?','This hazard and its controls will be deleted.',()=>{f.hazards.splice(i,1);hz();save()});
- else if(b.dataset.v){const r=b.parentElement.dataset.r;f.hazards[i][r]=b.dataset.v;hz();save()}};
-$('#addHz').onclick=()=>{f.hazards.push({t:'',c:'',pre:'',post:''});hz();save()};
-$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;f.hazards.push({t:co.hz[+b.dataset.i],c:'',pre:'',post:''});hz();save()};
+$('#hzList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const tk=b.closest('.task');if(!tk)return;const t=f.tasks[+tk.dataset.t];
+ if(b.dataset.tdel!==undefined)return confirmIt('Remove task?','This task and all its hazards will be deleted.',()=>{f.tasks.splice(+tk.dataset.t,1);hz();save()});
+ if(b.dataset.qh!==undefined){t.hazards=t.hazards||[];t.hazards.push({t:+b.dataset.qh<0?'':co.hz[+b.dataset.qh],c:'',pre:'',post:''});hz();save();return}
+ const hzEl=b.closest('.hz');if(!hzEl)return;const i=+hzEl.dataset.i;
+ if(b.dataset.del!==undefined)confirmIt('Remove hazard?','This hazard and its controls will be deleted.',()=>{t.hazards.splice(i,1);hz();save()});
+ else if(b.dataset.v){t.hazards[i][b.parentElement.dataset.r]=b.dataset.v;hz();save()}};
+$('#addTask').onclick=()=>{f.tasks.push({t:'',hazards:[]});hz();save()};
+$('#taskChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;f.tasks.push({t:co.tk[+b.dataset.i],hazards:[]});hz();save()};
 $('#ckList').onclick=e=>{const b=e.target.closest('.yn button');if(!b)return;f.checks=f.checks||{};const q=b.parentElement.dataset.q;f.checks[q]=f.checks[q]===b.textContent?'':b.textContent;ck();save()};
 $('#addCrew').onclick=()=>{f.crew.push({n:'',r:'',s:''});crew();save()};
 $('#crewList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -296,10 +353,10 @@ let okFn=null;function confirmIt(t,m,fn){$('#askT').textContent=t;$('#askM').tex
 $('#askOk').onclick=()=>{$('#ask').classList.add('hide');okFn&&okFn()};
 
 let logoTmp='';
-$('#bSetup').onclick=()=>{$('#s_name').value=co.name;$('#s_title').value=co.title;$('#s_no').value=co.no;$('#s_col').value=co.col;$('#s_crit').value=co.crit;$('#s_ck').value=co.ck.join('\n');$('#s_hz').value=co.hz.join('\n');$('#s_logo').value='';logoTmp=co.logo;open('#setup')};
+$('#bSetup').onclick=()=>{$('#s_name').value=co.name;$('#s_title').value=co.title;$('#s_no').value=co.no;$('#s_col').value=co.col;$('#s_crit').value=co.crit;$('#s_ck').value=co.ck.join('\n');$('#s_hz').value=co.hz.join('\n');$('#s_tk').value=co.tk.join('\n');$('#s_logo').value='';logoTmp=co.logo;open('#setup')};
 $('#s_logo').onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>logoTmp=r.result;r.readAsDataURL(fl)};
 $('#s_save').onclick=()=>{const lines=v=>v.split('\n').map(s=>s.trim()).filter(Boolean);
- co={name:$('#s_name').value.trim()||DEF.name,title:$('#s_title').value.trim()||DEF.title,no:$('#s_no').value.trim(),col:$('#s_col').value,crit:$('#s_crit').value||'75',logo:logoTmp,ck:lines($('#s_ck').value),hz:lines($('#s_hz').value)};
+ co={name:$('#s_name').value.trim()||DEF.name,title:$('#s_title').value.trim()||DEF.title,no:$('#s_no').value.trim(),col:$('#s_col').value,crit:$('#s_crit').value||'75',logo:logoTmp,ck:lines($('#s_ck').value),hz:lines($('#s_hz').value),tk:lines($('#s_tk').value)};
  ls.set('flra-co',co);brand();fields();$('#setup').classList.add('hide')};
 $('#s_reset').onclick=()=>confirmIt('Reset setup?','Company name, logo, colours and lists go back to the demo defaults.',()=>{co=Object.assign({},DEF);ls.set('flra-co',co);brand();fields();$('#setup').classList.add('hide')});
 
@@ -308,9 +365,9 @@ function svList(){const a=ls.get('flra-saved',[]);
 $('#bSaved').onclick=()=>{svList();open('#saved')};
 $('#saveNow').onclick=()=>{const a=ls.get('flra-saved',[]).filter(s=>s.id!==f.id);a.unshift(JSON.parse(JSON.stringify(f)));ls.set('flra-saved',a);svList()};
 $('#svList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=ls.get('flra-saved',[]);
- if(b.dataset.o!==undefined){f=JSON.parse(JSON.stringify(a[+b.dataset.o]));save();fields();$('#saved').classList.add('hide')}
+ if(b.dataset.o!==undefined){f=fix(JSON.parse(JSON.stringify(a[+b.dataset.o])));save();fields();$('#saved').classList.add('hide')}
  if(b.dataset.x!==undefined)confirmIt('Delete saved FLRA?','This can\'t be undone.',()=>{a.splice(+b.dataset.x,1);ls.set('flra-saved',a);svList();open('#saved')})};
-$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today()},crane:{},calc:{},hazards:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job')});
+$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today()},crane:{},calc:{},tasks:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job')});
 $('#bPrint').onclick=()=>{$$('.tab').forEach(s=>s.classList.remove('hide'));try{window.print()}catch(e){}};
 addEventListener('afterprint',()=>show($('#tabs [aria-selected=true]')?.dataset.t||'job'));
 
