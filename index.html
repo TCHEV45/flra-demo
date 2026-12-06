@@ -140,6 +140,47 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 </section>
 
 <style>
+.pv{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.pv>div{min-width:0}
+.svgbox{border:2px solid var(--line);border-radius:8px;background:light-dark(#f7f6f2,#181818);touch-action:none;position:relative}
+.svgbox svg{display:block;width:100%;height:auto;user-select:none}
+.svgbox .cap{position:absolute;left:8px;top:6px;font:700 15px "Barlow Condensed",Barlow,sans-serif;background:var(--paper);padding:2px 8px;border-radius:4px;border:1px solid var(--line)}
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin:10px 0}
+.ro div{border:2px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper)}
+.ro span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.ro b{font:700 22px "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.pmsg{border-radius:8px;padding:8px 12px;margin:6px 0;font-weight:600}
+.pmsg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);border:2px solid var(--ok)}
+.pmsg.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);border:2px solid var(--bad)}
+.seg2{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg2 button{min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:6px;background:var(--paper);font-weight:700;cursor:pointer}
+.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.obj{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.8fr)) auto;gap:6px;align-items:end;margin-bottom:6px}
+.obj input{min-height:40px;padding:6px 8px}
+.obj label{font-size:12px;margin:0}
+@media(max-width:760px){.pv{grid-template-columns:1fr}}
+@media(max-width:460px){.obj{grid-template-columns:1fr 1fr 1fr}.obj>div:first-child{grid-column:1/-1}}
+</style>
+<section class="sec tab" data-tab="plan"><h2>Site plan &amp; range diagram</h2>
+<div class="g" style="margin-bottom:10px">
+  <div><label for="pl_c">Plan for</label><select id="pl_c"></select></div>
+  <div><label for="pl_ph">Boom pivot height (ft)</label><input id="pl_ph" inputmode="decimal" data-k="plan.pivH"></div>
+  <div><label for="pl_ts">Tail swing radius (ft)</label><input id="pl_ts" inputmode="decimal" data-k="plan.tail" placeholder="From spec sheet"></div>
+  <div><label for="pl_cl">Carrier length (ft)</label><input id="pl_cl" inputmode="decimal" data-k="plan.carL"></div>
+</div>
+<div class="seg2" id="addBtns"><button data-add="obj">+ Building / obstacle</button><button data-add="line">+ Power line</button><button data-add="reset">Reset pick &amp; set</button></div>
+<div class="pv">
+  <div><div class="svgbox"><span class="cap">Plan view — drag P, S, obstacles, line ends</span><svg id="plan" viewBox="0 0 100 100" aria-label="Site plan"></svg></div></div>
+  <div><div class="svgbox"><span class="cap" id="elCap">Range diagram</span><svg id="elev" viewBox="0 0 100 100" aria-label="Range diagram"></svg></div>
+   <div class="seg2" id="elPos"><button data-p="pick" class="on">At pick (initial radius)</button><button data-p="set">At set (set radius)</button></div></div>
+</div>
+<div class="ro" id="ro"></div>
+<div id="pmsgs"></div>
+<div id="objList"></div>
+<p class="note">Schematic only: straight boom from the centre of rotation, boom deflection and pivot offset not included, nothing to scale but distances. Always confirm on the LMI, the load chart and a site walk.</p>
+</section>
+
+<style>
 .task{border:2px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px;border-left:8px solid var(--brand)}
 .task>.hd{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
 .task h3{font-size:24px}
@@ -245,6 +286,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const sample=()=>({id:Date.now(),job:{date:today(),time:'07:30',site:'North Plant expansion',loc:'Pipe rack 3, bay 12',permit:'WP-48821',muster:'Gate 4 parking',emerg:'Ch. 3 / 780-555-0100',wx:'Clear, 15 km/h W',scope:'Set 3 pipe spools on rack, tail with loader'},
  crane:{lib:'ltm1250-6.1',model:'Liebherr LTM 1250-6.1',unit:'C-214',op:'J. Smith',cwt:'97.5 t (215,000 lb)',out:"Full 27'11\" x 29'",mats:'Steel 4x8',on:'Main hoist',parts:'3',lcap:'69000',hcap:'69000',block:'6',jib:'stow',rig:'2 x 3/4" slings, 2 shackles',rigcap:'Basket 11,200 lb'},
  calcs:[{load:'8400',lmi:'',block:'1918',ball:'',rig:'350',jibS:'1499',jibE:'',line:'',other:'',boom:'102',r0:'55',r1:'60',ang:'',cap:'22000'}],
+ plan:{ci:0,pa:25,sa:115,pivH:'9',tail:'',carL:'50',objs:[{n:'Pipe rack',x:38,y:-30,w:'20',d:'60',h:'28'},{k:'line',n:'25 kV line',x1:-90,y1:-75,x2:90,y2:-75,lad:'20'}]},
  tasks:[{t:'Set outriggers & mats',hazards:[{t:'Ground bearing',c:'Ground checked with site, steel mats under every pad, pads level',pre:'H',post:'L'},{t:'Pinch points',c:'Hands clear of beams and pads, one person directing',pre:'M',post:'L'}]},
   {t:'Make the lift',hazards:[{t:'Power lines',c:'Line 30 m east, spotter on swing side, barricade at 6 m',pre:'H',post:'L'},{t:'Suspended load',c:'Tag lines, no one under load, swing area taped off',pre:'M',post:'L'}]}],
  checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{pic:'',ld:'',sig:'',review:''}});
@@ -375,9 +417,110 @@ function pad(el,i){
  cv.onpointerup=()=>{if(!on)return;on=false;f.crew[i].s=cv.toDataURL();save()};
 }
 
-const tabs=[['job','Job info'],['crane','Crane & lift calc'],['haz','Tasks & hazards'],['chk','Checklist'],['sign','Sign-off']];
+/* ---------- Site plan & range diagram ---------- */
+const ftin=s=>{const m=String(s||'').match(/(\d+(?:\.\d+)?)\s*'\s*(\d+(?:\.\d+)?)?/);return m?+m[1]+(+(m[2]||0))/12:num(s)};
+const SVGNS='http://www.w3.org/2000/svg';let elPos='pick',drag=null;
+function P(){f.plan=f.plan||{};const p=f.plan;if(p.ci==null)p.ci=0;if(p.pa==null)p.pa=20;if(p.sa==null)p.sa=110;if(!p.pivH)p.pivH='9';if(!p.carL)p.carL='50';p.objs=p.objs||[];return p}
+const PC=()=>f.calcs[Math.min(P().ci,f.calcs.length-1)]||{};
+const pol=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
+const brg=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
+function sweep(a,b){let d=((b-a)%360+360)%360;if(d>180)d-=360;return d}
+function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function planCheck(){
+ const p=P(),k=PC(),L=num(k.boom),r0=num(k.r0)||num(k.r1),r1=num(k.r1)||r0,ph=num(p.pivH),out=[];
+ const sw=sweep(p.pa,p.sa),steps=36;
+ const bh=(r,x)=>L>r?ph+x*Math.sqrt(L*L-r*r)/r:NaN;
+ p.objs.forEach(o=>{if(o.k==='line')return;
+  let worst=Infinity,hit=false;
+  for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
+   for(let j=1;j<=30;j++){const x=tx*j/30,y=ty*j/30,d=Math.hypot(x,y);
+    if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2){hit=true;worst=Math.min(worst,bh(r,d)-num(o.h))}}}
+  if(hit)out.push([worst<10?'bad':'ok',`${o.n||'Obstacle'}: boom passes over it with ${isFinite(worst)?worst.toFixed(1)+' ft':'no'} clearance${worst<10?' — less than 10 ft, check it':''}.`]);
+  else out.push(['ok',`${o.n||'Obstacle'}: clear of the swing path.`])});
+ p.objs.filter(o=>o.k==='line').forEach(o=>{let m=Infinity;const lad=num(o.lad)||0;
+  for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
+   for(let j=0;j<=20;j++)m=Math.min(m,segDist(tx*j/20,ty*j/20,o.x1,o.y1,o.x2,o.y2))}
+  out.push([m<lad?'bad':'ok',`${o.n||'Power line'}: closest approach ${m.toFixed(1)} ft (plan view) vs limit of approach ${lad} ft${m<lad?' — TOO CLOSE':''}.`])});
+ const ts=num(p.tail);if(ts)p.objs.forEach(o=>{if(o.k==='line')return;const dx=Math.max(Math.abs(o.x)-num(o.w)/2,0),dy=Math.max(Math.abs(o.y)-num(o.d)/2,0),d=Math.hypot(dx,dy);if(d<ts+2)out.push(['bad',`${o.n||'Obstacle'} is inside or within 2 ft of the tail swing (${ts} ft).`])});
+ return out;
+}
+function drawPlan(){
+ const p=P(),k=PC(),c=crane(),r0=num(k.r0),r1=num(k.r1),L=num(k.boom),sv=$('#plan');if(!sv)return;
+ const ext=Math.max(r0,r1,num(p.tail),40,...p.objs.map(o=>o.k==='line'?Math.max(Math.hypot(o.x1,o.y1),Math.hypot(o.x2,o.y2)):Math.hypot(o.x,o.y)+num(o.w)))*1.2,R=Math.ceil(ext/10)*10;
+ sv.setAttribute('viewBox',`${-R} ${-R} ${2*R} ${2*R}`);const s=R/100,g=[];
+ for(let v=-R;v<=R;v+=10)g.push(`<line x1="${v}" y1="${-R}" x2="${v}" y2="${R}" stroke="currentColor" stroke-opacity="${v%50?.08:.2}" stroke-width="${s*.3}"/><line x1="${-R}" y1="${v}" x2="${R}" y2="${v}" stroke="currentColor" stroke-opacity="${v%50?.08:.2}" stroke-width="${s*.3}"/>`);
+ const ow=c?ftin((f.crane.out||'').split(' x ')[0].replace(/^\D+/,'')):0,ol=c?ftin((f.crane.out||'').split(' x ')[1]):0,cw=c?ftin(c.trav):10,cl=num(p.carL)||50;
+ if(ow&&ol)g.push(`<rect x="${-ow/2}" y="${-ol/2}" width="${ow}" height="${ol}" fill="none" stroke="var(--brand)" stroke-width="${s*.8}" stroke-dasharray="${s*2} ${s*1.5}"/>`);
+ g.push(`<rect x="${-cw/2}" y="${-cl/2}" width="${cw}" height="${cl}" rx="${s*1.5}" fill="#333" opacity=".85"/><circle r="${cw*.45}" fill="var(--brand)"/>`);
+ if(num(p.tail))g.push(`<circle r="${num(p.tail)}" fill="none" stroke="var(--bad)" stroke-width="${s*.6}" stroke-dasharray="${s*1.5} ${s}"/>`);
+ p.objs.forEach((o,i)=>{if(o.k==='line'){const lad=num(o.lad)||0;
+   g.push(`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-opacity=".18" stroke-width="${lad*2}" stroke-linecap="round"/><line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-width="${s*.8}"/><circle data-d="l${i}a" cx="${o.x1}" cy="${o.y1}" r="${s*3}" fill="var(--bad)"/><circle data-d="l${i}b" cx="${o.x2}" cy="${o.y2}" r="${s*3}" fill="var(--bad)"/><text x="${(o.x1+o.x2)/2}" y="${(o.y1+o.y2)/2-s*3}" font-size="${s*6}" text-anchor="middle" fill="var(--bad)" font-weight="700">${esc(o.n||'Power line')}</text>`)}
+  else g.push(`<rect data-d="o${i}" x="${o.x-num(o.w)/2}" y="${o.y-num(o.d)/2}" width="${num(o.w)}" height="${num(o.d)}" fill="#7a6a55" fill-opacity=".55" stroke="currentColor" stroke-width="${s*.5}" style="cursor:move"/><text x="${o.x}" y="${o.y+s*1.5}" font-size="${s*5.6}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${esc(o.n||'Obstacle')} ${num(o.h)}'</text>`)});
+ const sw=sweep(p.pa,p.sa);
+ if(r0||r1){const pts=[];for(let i=0;i<=40;i++){const a=p.pa+sw*i/40,r=(r0||r1)+((r1||r0)-(r0||r1))*i/40,[x,y]=pol(r,a);pts.push(x.toFixed(2)+','+y.toFixed(2))}
+  g.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--brand)" stroke-width="${s*1}" stroke-dasharray="${s*3} ${s*2}"/>`)}
+ [['P',p.pa,r0,'Pick'],['S',p.sa,r1,'Set']].forEach(([t,a,r,lab])=>{if(!r)return;const[x,y]=pol(r,a);
+  g.push(`<circle r="${r}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="${s*.4}"/><line x1="0" y1="0" x2="${x}" y2="${y}" stroke="currentColor" stroke-width="${s*.9}"/><circle data-d="${t}" cx="${x}" cy="${y}" r="${s*5.5}" fill="${t==='P'?'#1565c0':'var(--ok)'}" stroke="#fff" stroke-width="${s*.7}" style="cursor:grab"/><text x="${x}" y="${y+s*1.7}" font-size="${s*6}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${t}</text><text x="${x}" y="${y-s*8}" font-size="${s*5.6}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${lab} ${r.toFixed(1)}'</text>`)});
+ g.push(`<g transform="translate(${R-s*9} ${-R+s*9})"><path d="M0 ${-s*6}L${s*3} ${s*3}L0 ${s*1}L${-s*3} ${s*3}Z" fill="currentColor"/><text y="${s*9}" font-size="${s*6}" text-anchor="middle" fill="currentColor" font-weight="700">N</text></g><text x="${-R+s*3}" y="${R-s*3}" font-size="${s*5}" fill="currentColor" opacity=".7">Grid 10 ft</text>`);
+ sv.innerHTML=g.join('');
+}
+function drawElev(){
+ const p=P(),k=PC(),sv=$('#elev');if(!sv)return;const L=num(k.boom),ph=num(p.pivH),r=num(elPos==='pick'?k.r0:k.r1)||num(k.r1)||num(k.r0);
+ const W=Math.max(L,r,40)*1.12,H=Math.max(L+ph,30)*1.1,s=Math.max(W,H)/100,g=[];
+ sv.setAttribute('viewBox',`${-W*.12} ${-H} ${W*1.12} ${H*1.06}`);
+ for(let v=0;v<=H;v+=10)g.push(`<line x1="${-W*.12}" y1="${-v}" x2="${W}" y2="${-v}" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
+ for(let v=0;v<=W;v+=10)g.push(`<line x1="${v}" y1="${-H}" x2="${v}" y2="0" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
+ g.push(`<rect x="${-W*.12}" y="0" width="${W*1.12}" height="${H*.06}" fill="#8d7b63" opacity=".5"/><rect x="${-14}" y="${-ph+1}" width="28" height="${ph-2.5}" rx="1.5" fill="#333" opacity=".85"/><circle cx="-9" cy="-1.6" r="1.6" fill="#222"/><circle cx="9" cy="-1.6" r="1.6" fill="#222"/><circle cx="0" cy="${-ph}" r="${s*1.4}" fill="var(--brand)"/>`);
+ const sw=sweep(p.pa,p.sa);
+ p.objs.forEach(o=>{if(o.k==='line')return;let near=Infinity;for(let i=0;i<=36;i++){const a=p.pa+sw*i/36;for(let j=1;j<=60;j++){const d=Math.max(r,60)*j/60,[x,y]=pol(d,a);if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2)near=Math.min(near,d)}}
+  if(isFinite(near)){const w=Math.min(num(o.w),num(o.d))||8;g.push(`<rect x="${near}" y="${-num(o.h)}" width="${w}" height="${num(o.h)}" fill="#7a6a55" fill-opacity=".6" stroke="currentColor" stroke-width="${s*.4}"/><text x="${near+w/2}" y="${-num(o.h)-s*2}" font-size="${s*3.6}" text-anchor="middle" fill="currentColor" font-weight="700">${esc(o.n||'Obstacle')}</text>`)}});
+ let ang='–',tip='–';
+ if(L&&r&&r<L){const th=ph+Math.sqrt(L*L-r*r);ang=(Math.acos(r/L)*180/Math.PI).toFixed(1)+'°';tip=th.toFixed(1)+' ft';
+  g.push(`<line x1="0" y1="${-ph}" x2="${r}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/><line x1="${r}" y1="${-th}" x2="${r}" y2="${-Math.max(th*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${r-2}" y="${-Math.max(th*.12,3)}" width="4" height="${Math.max(th*.12,3)}" fill="var(--warn)"/>
+  <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(Math.acos(r/L))} ${-ph-s*12*Math.sin(Math.acos(r/L))}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
+  <line x1="0" y1="${s*2.5}" x2="${r}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${r/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
+  <text x="${r+s*2}" y="${-th}" font-size="${s*3.8}" fill="currentColor" font-weight="700">tip ${th.toFixed(1)}'</text>`)}
+ else g.push(`<text x="${W*.3}" y="${-H/2}" font-size="${s*5}" fill="currentColor">Enter boom length and radius</text>`);
+ sv.innerHTML=g.join('');$('#elCap').textContent=`Range diagram — ${elPos==='pick'?'pick':'set'} · ${L||'–'} ft boom`;
+ return {ang,tip};
+}
+function plan(){
+ const p=P(),k=PC();if(!$('#plan'))return;
+ $('#pl_c').innerHTML=f.calcs.map((_,i)=>`<option value="${i}">Calculation #${i+1}</option>`).join('');$('#pl_c').value=String(Math.min(p.ci,f.calcs.length-1));
+ drawPlan();const e=drawElev();const sw=Math.abs(sweep(p.pa,p.sa));
+ const [px,py]=pol(num(k.r0),p.pa),[sx,sy]=pol(num(k.r1),p.sa);
+ $('#ro').innerHTML=[['Boom',num(k.boom)?num(k.boom)+' ft':'–'],['Pick radius',num(k.r0)?num(k.r0).toFixed(1)+' ft':'–'],['Set radius',num(k.r1)?num(k.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],['Tip height',e.tip],['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(k.r0)&&num(k.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–'],['Capacity margin',$('#pc'+Math.min(p.ci,f.calcs.length-1))?.textContent||'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ $('#pmsgs').innerHTML=planCheck().map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');
+ $('#objList').innerHTML=p.objs.map((o,i)=>o.k==='line'?`<div class="obj" data-o="${i}"><div><label>Power line</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name / voltage"></div><div><label>Limit of approach (ft)</label><input data-of="lad" inputmode="decimal" value="${esc(o.lad||'')}"></div><div></div><div></div><button class="btn sm" data-odel="${i}">Remove</button></div>`
+  :`<div class="obj" data-o="${i}"><div><label>Obstacle</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name"></div><div><label>Width (ft)</label><input data-of="w" inputmode="decimal" value="${esc(o.w)}"></div><div><label>Depth (ft)</label><input data-of="d" inputmode="decimal" value="${esc(o.d)}"></div><div><label>Height (ft)</label><input data-of="h" inputmode="decimal" value="${esc(o.h)}"></div><button class="btn sm" data-odel="${i}">Remove</button></div>`).join('');
+}
+function planPt(e){const sv=$('#plan'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())}
+function planEvents(){
+ const sv=$('#plan');
+ sv.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-d]');if(!t)return;const q=planPt(e),d=t.dataset.d,p=P();
+  drag={d,ox:0,oy:0};if(d[0]==='o'){const o=p.objs[+d.slice(1)];drag.ox=q.x-o.x;drag.oy=q.y-o.y}
+  sv.setPointerCapture(e.pointerId);e.preventDefault()});
+ sv.addEventListener('pointermove',e=>{if(!drag)return;const q=planPt(e),p=P(),k=PC(),d=drag.d,r1=v=>Math.round(v*2)/2;
+  if(d==='P'||d==='S'){const r=r1(Math.hypot(q.x,q.y)),a=Math.round(brg(q.x,q.y));if(d==='P'){p.pa=a;k.r0=String(r)}else{p.sa=a;k.r1=String(r)}autoAng(k)}
+  else if(d[0]==='o'){const o=p.objs[+d.slice(1)];o.x=r1(q.x-drag.ox);o.y=r1(q.y-drag.oy)}
+  else if(d[0]==='l'){const o=p.objs[+d.slice(1,-1)];if(d.endsWith('a')){o.x1=r1(q.x);o.y1=r1(q.y)}else{o.x2=r1(q.x);o.y2=r1(q.y)}}
+  drawPlan();drawElev();});
+ const end=()=>{if(!drag)return;drag=null;$$('#ct input').forEach(el=>{if(el!==document.activeElement)el.value=f.calcs[+el.dataset.ci][el.dataset.cf]||''});calc();plan();save()};
+ sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
+ $('#addBtns').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=P(),t=b.dataset.add,k=PC(),R=Math.max(num(k.r0),num(k.r1),40);
+  if(t==='obj')p.objs.push({n:'Building',x:Math.round(R*.4),y:-Math.round(R*.7),w:'30',d:'20',h:'25'});
+  if(t==='line')p.objs.push({k:'line',n:'Power line',x1:-R,y1:-R*.9,x2:R,y2:-R*.9,lad:'20'});
+  if(t==='reset'){p.pa=20;p.sa=110}
+  plan();save()};
+ $('#elPos').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;elPos=b.dataset.p;$$('#elPos button').forEach(x=>x.classList.toggle('on',x===b));drawElev()};
+ $('#pl_c').onchange=e=>{P().ci=+e.target.value;plan();save()};
+ $('#objList').addEventListener('input',e=>{const r=e.target.closest('[data-o]');if(!r||!e.target.dataset.of)return;P().objs[+r.dataset.o][e.target.dataset.of]=e.target.value;drawPlan();drawElev();$('#pmsgs').innerHTML=planCheck().map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');save()});
+ $('#objList').addEventListener('click',e=>{const b=e.target.closest('[data-odel]');if(!b)return;P().objs.splice(+b.dataset.odel,1);plan();save()});
+}
+
+const tabs=[['job','Job info'],['crane','Crane & lift calc'],['plan','Site plan'],['haz','Tasks & hazards'],['chk','Checklist'],['sign','Sign-off']];
 $('#tabs').innerHTML=tabs.map(([k,t])=>`<button role="tab" data-t="${k}">${t}</button>`).join('');
-function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));if(k==='sign')crew()}
+function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));if(k==='plan')plan();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));if(k==='sign')crew()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 
 document.addEventListener('input',e=>{const el=e.target;
@@ -435,7 +578,7 @@ $('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you
 $('#bPrint').onclick=()=>{$$('.tab').forEach(s=>s.classList.remove('hide'));try{window.print()}catch(e){}};
 addEventListener('afterprint',()=>show($('#tabs [aria-selected=true]')?.dataset.t||'job'));
 
-brand();fields();show('job');
+brand();fields();planEvents();show('job');
 }
 </script>
 </body>
