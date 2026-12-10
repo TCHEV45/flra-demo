@@ -525,7 +525,7 @@ function autoPick(){const p=P(),c=chartCfg();if(!c)return;const rf=Math.max(num(
  const cands=[];Object.entries(c.tab).forEach(([b,col])=>col[1].forEach(([k])=>{const x=colCap(col,rf,k);if(x&&x.v)cands.push({b:+b,k,v:x.v})}));
  if(!cands.length){p.autoMsg='No usable chart reaches '+rf+' ft with this counterweight and outrigger setup.';return}
  cands.sort((x,y)=>y.v-x.v||x.b-y.b);const keep=[p.boom,p.tele];let pick=null;
- for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(!planCheck().some(([cl,t])=>cl==='bad'&&!/power line|tail swing|Pick|Set|reach/i.test(t))){pick=x;break}}
+ for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(!p.objs.some(o=>o.k!=='line'&&obsClear(o).boom<10)){pick=x;break}}
  if(!pick){pick=cands[0];p.autoMsg='No combination clears every obstacle by 10 ft — showing the highest capacity.'}else p.autoMsg='';
  p.boom=String(pick.b);p.tele=pick.k;p.combo=pick.k;
  if(keep[0]!==p.boom||keep[1]!==p.tele)comboErr='';}
@@ -573,19 +573,26 @@ function geom(r){const p=P(),L=num(p.boom),ph=num(p.pivH),J=JIB();if(!L||!r)retu
  const a=(lo+hi)/2,bx=L*Math.cos(a),by=ph+L*Math.sin(a);return {a,bx,by,jx:bx+jl*Math.cos(a-off),jy:by+jl*Math.sin(a-off),J}}
 /* height of the boom/jib line above ground at distance x from centre */
 function hAt(g,x){const ph=num(P().pivH);if(x<=g.bx+0.05)return ph+(g.by-ph)*x/g.bx;if(g.J&&x<=Math.max(g.jx,g.bx))return g.by+(g.jy-g.by)*(x-g.bx)/((g.jx-g.bx)||1);return NaN}
+
+/* shortest distance (ft) from a point to an obstacle box (x/y in plan, z up from ground) */
+const boxDist=(o,x,y,z)=>{const hw=num(o.w)/2,hd=num(o.d)/2,h=num(o.h);return Math.hypot(Math.max(o.x-hw-x,0,x-o.x-hw),Math.max(o.y-hd-y,0,y-o.y-hd),Math.max(-z,0,z-h))};
+/* clearance = shortest distance between obstacle and boom/jib (anywhere in the swing) or tail swing */
+function obsClear(o){const p=P(),r0=num(p.r0)||num(p.r1),r1=num(p.r1)||r0,ph=num(p.pivH),sw=sweep(p.pa,p.sa);let boom=Infinity;
+ if(num(p.boom)&&r0)for(let i=0;i<=36;i++){const a=p.pa+sw*i/36,r=r0+(r1-r0)*i/36,g=geom(r);if(!g)continue;const ux=Math.sin(a*Math.PI/180),uy=-Math.cos(a*Math.PI/180);
+  for(let j=0;j<=40;j++){const t=j/40;boom=Math.min(boom,boxDist(o,ux*g.bx*t,uy*g.bx*t,ph+(g.by-ph)*t));
+   if(g.J){const hx=g.bx+(g.jx-g.bx)*t;boom=Math.min(boom,boxDist(o,ux*hx,uy*hx,g.by+(g.jy-g.by)*t))}}}
+ const ts=num(p.tail),hw=num(o.w)/2,hd=num(o.d)/2,nx=Math.max(o.x-hw,Math.min(0,o.x+hw)),ny=Math.max(o.y-hd,Math.min(0,o.y+hd));
+ const tail=ts?Math.hypot(nx,ny)-ts:Infinity;return {boom,tail,min:Math.min(boom,tail),nx,ny}}
 function planCheck(){
  const p=P(),L=num(p.boom),r0=num(p.r0)||num(p.r1),r1=num(p.r1)||r0,ph=num(p.pivH),out=[];
  const sw=sweep(p.pa,p.sa),steps=36,bh=(r,x)=>{const g=geom(r);return g?hAt(g,x):NaN};
  if(L&&((r0&&!geom(r0))||(r1&&!geom(r1))))out.push(['bad','That radius can\'t be reached with this boom'+(JIB()?' and jib':'')+'.']);
- p.objs.forEach(o=>{if(o.k==='line')return;let worst=Infinity,hit=false;
-  for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
-   for(let j=1;j<=30;j++){const x=tx*j/30,y=ty*j/30,d=Math.hypot(x,y);
-    if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2){hit=true;worst=Math.min(worst,bh(r,d)-num(o.h))}}}
-  out.push(hit?[worst<10?'bad':'ok',`${o.n||'Obstacle'}: boom passes over it with ${isFinite(worst)?worst.toFixed(1)+' ft':'no'} clearance${worst<10?' — under 10 ft, check it':''}.`]:['ok',`${o.n||'Obstacle'}: clear of the swing path.`])});
+ p.objs.forEach(o=>{if(o.k==='line')return;const c=obsClear(o),nm=o.n||'Obstacle',bad=c.boom<10||c.tail<2;
+  const parts=[isFinite(c.boom)?'boom '+fi(Math.max(c.boom,0)):'',isFinite(c.tail)?'tail swing '+(c.tail<0?'INSIDE':fi(c.tail)):''].filter(Boolean).join(', ');
+  out.push([bad?'bad':'ok',`${nm}: clearance ${isFinite(c.min)?(c.min<0?'NONE — inside tail swing':fi(Math.max(c.min,0))):'–'} (${parts})${c.boom<10?' — boom within 10 ft':''}${c.tail<2?' — tail swing within 2 ft':''}.`])});
  p.objs.filter(o=>o.k==='line').forEach(o=>{let m=Infinity;const lad=num(o.lad)||0;
   for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);for(let j=0;j<=20;j++)m=Math.min(m,segDist(tx*j/20,ty*j/20,o.x1,o.y1,o.x2,o.y2))}
   out.push([m<lad?'bad':'ok',`${o.n||'Power line'}: closest approach ${m.toFixed(1)} ft (plan view) vs limit of approach ${lad} ft${m<lad?' — TOO CLOSE':''}.`])});
- const ts=num(p.tail);if(ts)p.objs.forEach(o=>{if(o.k==='line')return;const dx=Math.max(Math.abs(o.x)-num(o.w)/2,0),dy=Math.max(Math.abs(o.y)-num(o.d)/2,0);if(Math.hypot(dx,dy)<ts+2)out.push(['bad',`${o.n||'Obstacle'} is inside or within 2 ft of the tail swing (${ts} ft).`])});
  return out;
 }
 function planVB(){const p=P(),r0=num(p.r0),r1=num(p.r1);
@@ -617,7 +624,7 @@ function drawPlan(){
   if(ow&&ol){g.push(dimL(-ow/2,oR+s*5,ow/2,oR+s*5,fi(ow),s),dimL(-ow/2-s*5,-oF,-ow/2-s*5,oR,fi(oF+oR),s))}
   p.objs.forEach(o=>{if(o.k==='line'){const d=segDist(0,0,o.x1,o.y1,o.x2,o.y2),dx=o.x2-o.x1,dy=o.y2-o.y1,l=dx*dx+dy*dy||1;let t=Math.max(0,Math.min(1,(-o.x1*dx-o.y1*dy)/l));g.push(dimL(0,0,o.x1+t*dx,o.y1+t*dy,fi(d),s,'var(--bad)'));return}
    const hw=num(o.w)/2,hd=num(o.d)/2,cx=Math.max(o.x-hw,Math.min(0,o.x+hw)),cy=Math.max(o.y-hd,Math.min(0,o.y+hd)),d=Math.hypot(cx,cy);
-   if(d>0)g.push(dimL(0,0,cx,cy,fi(d),s));
+   const ts2=num(p.tail);if(ts2&&d>0){const k=Math.max(Math.min(ts2/d,1),0),tc=d-ts2;g.push(dimL(cx*k,cy*k,cx,cy,(tc<2?'⚠ ':'')+'tail '+(tc<0?'INSIDE':fi(tc)),s,tc<2?'var(--bad)':'var(--ok)'))}else if(d>0)g.push(dimL(0,0,cx,cy,fi(d),s));
    g.push(dimL(o.x-hw,o.y+hd+s*4,o.x+hw,o.y+hd+s*4,fi(num(o.w)),s*.85,'#555'),dimL(o.x+hw+s*4,o.y-hd,o.x+hw+s*4,o.y+hd,fi(num(o.d)),s*.85,'#555'))});
   if(num(p.tail)){const[x,y]=pol(num(p.tail),200);g.push(dimL(0,0,x,y,'tail '+fi(num(p.tail)),s,'var(--bad)'))}
  }
@@ -648,7 +655,10 @@ function drawElev(){
  if(G&&p.dims!==false){const hx=G.J?G.jx:G.bx,hy=G.J?G.jy:G.by,ds=s*.8;
   g.push(dimL(hx+s*9,0,hx+s*9,-hy,fi(hy),ds));
   if(G.J)g.push(dimL(G.bx-s*7,0,G.bx-s*7,-G.by,fi(G.by),ds,'#555'));
-  obsE.forEach(([x,h,w])=>{const bh=hAt(G,x);g.push(dimL(x+w+s*3,0,x+w+s*3,-h,fi(h),ds,'#555'));if(isFinite(bh))g.push(dimL(x+s*3,-h,x+s*3,-bh,(bh-h<10?'⚠ ':'')+fi(bh-h)+' clear',ds,bh-h<10?'var(--bad)':'var(--ok)'))});
+  const prof=[];for(let j=0;j<=60;j++){const t=j/60;prof.push([G.bx*t,ph+(G.by-ph)*t]);if(G.J)prof.push([G.bx+(G.jx-G.bx)*t,G.by+(G.jy-G.by)*t])}
+  obsE.forEach(([x,h,w])=>{g.push(dimL(x+w+s*3,0,x+w+s*3,-h,fi(h),ds,'#555'));let best=null;
+   prof.forEach(([px,pz])=>{const qx=Math.max(x,Math.min(px,x+w)),qz=Math.max(0,Math.min(pz,h)),d=Math.hypot(px-qx,pz-qz);if(!best||d<best[0])best=[d,px,pz,qx,qz]});
+   if(best){const [d,px,pz,qx,qz]=best,bad=d<10;g.push(dimL(qx,-qz,px,-pz,(bad?'⚠ ':'')+fi(d)+' clear',ds,bad?'var(--bad)':'var(--ok)'))}});
   g.push(dimL(0,-ph-s*0.5,0,0,fi(ph),ds*.8,'#555'))}
  else if(!G) g.push(`<text x="${W*.05}" y="${-H/2}" font-size="${s*5}" fill="currentColor">${L&&r?'Radius out of reach for this boom'+(JIB()?' + jib':''):'Enter boom length and radius'}</text>`);
  sv.innerHTML=g.join('');$('#elCap').textContent=`Range diagram — ${elPos==='pick'?'pick':'set'} · ${L||'–'} ft boom`;
