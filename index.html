@@ -273,7 +273,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="ptl">Telescoping (%)</label><select id="ptl"></select></div>
   <div><label for="pld">Total load weight (lb)</label><input id="pld" inputmode="decimal" placeholder="From lift calc"></div>
   <div><label for="pcj">Jib</label><select id="pcj"></select></div>
-  <div id="bangW" class="hide"><label for="pba">Main boom angle</label><select id="pba"></select><p class="note" style="margin:2px 0 0">Charted at 82°, 75° and 68°. Drag the boom tip for angles in between (the lower chart is used) and the jib tip to luff the jib.</p></div>
+  <div id="bangW" class="hide"><label for="pba">Main boom angle</label><select id="pba"></select><p class="note" style="margin:2px 0 0">Charted at 82°, 75° and 68° (82° is the max). Drag the boom tip for angles in between (the lower chart is used) and the jib tip to luff the jib — it stops when it's in line with the boom.</p></div>
   <div id="joffW" class="hide"><label for="pjo">Jib offset / luffing (°)</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-jo="-0.5" aria-label="Jib down">−</button><input id="pjo" inputmode="decimal" style="text-align:center"><button class="btn sm" data-jo="0.5" aria-label="Jib up">+</button></div><input id="pjos" type="range" min="0" max="60" step="0.5" style="min-height:30px;padding:0;margin-top:6px" aria-label="Jib offset slider"><p class="note" style="margin:2px 0 0">Radius is measured to the jib tip. Capacity comes from the jib charts for that offset; between charted offsets the lower one is used.</p></div>
   <div><label for="pr0">Pick radius (ft)</label><input id="pr0" inputmode="decimal"></div>
   <div><label for="pr1">Set radius (ft)</label><input id="pr1" inputmode="decimal"></div>
@@ -538,7 +538,7 @@ function autoPick(){const p=P(),c0=chartCfg();if(!c0)return;const rf=Math.max(nu
  p.bang=bang0;
  if(!cands.length){p.autoMsg='No usable chart reaches '+rf+' ft with this counterweight and outrigger setup.';return}
  cands.sort((x,y)=>(y.both-x.both)||y.v-x.v||x.b-y.b);const keep=[p.boom,p.tele];let pick=null;
- for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(x.ag!=null)p.bang=String(x.ag);if(geom(rf)&&!p.objs.some(o=>o.k!=='line'&&obsClear(o).boom<10)){pick=x;break}}
+ const rn=Math.min(num(p.r0)||rf,num(p.r1)||rf);for(const pass of [1,2]){for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(x.ag!=null)p.bang=String(x.ag);if(geom(rf)&&(pass===2||geom(rn))&&!p.objs.some(o=>o.k!=='line'&&obsClear(o).boom<10)){pick=x;break}}if(pick)break}
  if(!pick){pick=cands[0];p.autoMsg='No combination clears every obstacle by 10 ft — showing the highest capacity.'}else p.autoMsg='';
  p.boom=String(pick.b);p.tele=pick.k;p.combo=pick.k;if(pick.ag!=null)p.bang=String(pick.ag);
  if(keep[0]!==p.boom||keep[1]!==p.tele)comboErr='';}
@@ -580,10 +580,10 @@ const JIB=()=>{const p=P(),c=PCR();if(!c||!c.jibs)return null;if(/^e\d+$/.test(p
  const j=c.jibs.find(x=>x[0]===p.jib);if(!j)return null;const t=j[0][0];if(t==='L'&&!p.bang)p.bang='82';return {key:j[0],n:j[1],t,l:num(j[0].slice(1)),off:num(p.joff),bang:num(p.bang),ca:t==='L'?num(p.bang):num(p.joff)}};
 /* hook radius r -> boom angle; with an erected jib the hook hangs off the jib tip */
 function geom(r){const p=P(),L=num(p.boom),ph=num(p.pivH),J=JIB();if(!L||!r)return null;
- if(J&&J.t==='L'){const a=J.bang*Math.PI/180,bx=L*Math.cos(a),by=ph+L*Math.sin(a),c=(r-bx)/J.l;if(c<0||c>1)return null;const j=Math.acos(c);
+ if(J&&J.t==='L'){const a=Math.min(J.bang,82)*Math.PI/180,bx=L*Math.cos(a),by=ph+L*Math.sin(a),c=(r-bx)/J.l;if(c<0||c>1)return null;const j=Math.acos(c);if(j>a+0.05*Math.PI/180)return null;/* jib can't go past in line with the boom */
   return {a,bx,by,jx:bx+J.l*Math.cos(j),jy:by+J.l*Math.sin(j),J,joff:(a-j)*180/Math.PI,jang:j*180/Math.PI}}
  const off=J?J.off*Math.PI/180:0,jl=J?J.l:0,R=a=>L*Math.cos(a)+jl*Math.cos(a-off);
- let lo=0.5*Math.PI/180,hi=89.5*Math.PI/180;if(r>R(lo)||r<R(hi))return null;
+ let lo=0.5*Math.PI/180,hi=82*Math.PI/180;/* 82° is the steepest charted boom angle */if(r>R(lo)||r<R(hi))return null;
  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(R(m)>r)lo=m;else hi=m}
  const a=(lo+hi)/2,bx=L*Math.cos(a),by=ph+L*Math.sin(a);return {a,bx,by,jx:bx+jl*Math.cos(a-off),jy:by+jl*Math.sin(a-off),J,joff:J?J.off:0,jang:(a-off)*180/Math.PI}}
 /* height of the boom/jib line above ground at distance x from centre */
@@ -662,10 +662,10 @@ function drawElev(){
  let ang='–',tip='–',jinfo=null;const G=r?geom(r):null,handles=[];
  if(G){const a=G.a,th=G.by,hx=G.J?G.jx:G.bx,hy=G.J?G.jy:G.by;ang=(a*180/Math.PI).toFixed(1)+'°';tip=hy.toFixed(1)+' ft';
   g.push(`<line x1="0" y1="${-ph}" x2="${G.bx}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/>`);handles.push(`<circle data-e="b" cx="${G.bx}" cy="${-th}" r="${s*6}" fill="transparent" style="cursor:grab"/><circle cx="${G.bx}" cy="${-th}" r="${s*3}" fill="var(--brand)" stroke="#fff" stroke-width="${s*.8}" pointer-events="none"/>`);if(G.J)handles.push(`<circle data-e="j" cx="${G.jx}" cy="${-G.jy}" r="${s*6}" fill="transparent" style="cursor:grab"/><circle cx="${G.jx}" cy="${-G.jy}" r="${s*3}" fill="var(--warn)" stroke="#fff" stroke-width="${s*.8}" pointer-events="none"/>`);
-  if(G.J){const ja=G.jang.toFixed(1);jinfo={off:G.joff,ja,bt:th.toFixed(1)};
+  if(G.J){const ja=(+G.joff).toFixed(1);jinfo={off:G.joff,ja,bt:th.toFixed(1)};
    g.push(`<line x1="${G.bx}" y1="${-th}" x2="${G.jx}" y2="${-G.jy}" stroke="var(--warn)" stroke-width="${s*1.5}" stroke-linecap="round"/><circle cx="${G.bx}" cy="${-th}" r="${s*1}" fill="currentColor"/>
    <line x1="${G.bx}" y1="${-th}" x2="${G.bx+s*14*Math.cos(a)}" y2="${-th-s*14*Math.sin(a)}" stroke="currentColor" stroke-width="${s*.4}" stroke-dasharray="${s} ${s}"/>
-   <text x="${G.jx}" y="${-G.jy-s*2.5}" font-size="${s*3.6}" text-anchor="end" fill="currentColor" font-weight="700">${esc(G.J.n)} · ${G.J.t==='L'?'jib at '+G.jang.toFixed(1)+'°':G.joff+'° offset'}</text>`)}
+   <text x="${G.jx}" y="${-G.jy-s*2.5}" font-size="${s*3.6}" text-anchor="end" fill="currentColor" font-weight="700">${esc(G.J.n)} · ${G.J.t==='L'?'jib '+G.joff.toFixed(1)+'° to boom':G.joff+'° offset'}</text>`)}
   g.push(`<line x1="${hx}" y1="${-hy}" x2="${hx}" y2="${-Math.max(hy*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${hx-2}" y="${-Math.max(hy*.12,3)}" width="4" height="${Math.max(hy*.12,3)}" fill="var(--warn)"/>
   <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(a)} ${-ph-s*12*Math.sin(a)}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
   <line x1="0" y1="${s*2.5}" x2="${hx}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${hx/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
@@ -691,7 +691,7 @@ function liveBar(){const el=$('#live');if(!el)return;const p=P(),crit=num(co.cri
  let pl=Infinity,lad=0;const r0=num(p.r0)||num(p.r1),r1=num(p.r1)||r0,sw=sweep(p.pa,p.sa);p.objs.filter(o=>o.k==='line').forEach(o=>{let m=Infinity;for(let i=0;i<=24;i++){const a=p.pa+sw*i/24,r=r0+(r1-r0)*i/24,[tx,ty]=pol(r,a);for(let j=0;j<=12;j++)m=Math.min(m,segDist(tx*j/12,ty*j/12,o.x1,o.y1,o.x2,o.y2))}if(m-num(o.lad)<pl-lad){pl=m;lad=num(o.lad)}});
  const capS=c=>c?(c.v?Math.round(c.v).toLocaleString():'Off chart'):'–',cls=(u)=>isNaN(u)?'':u>100?'bd':u>=crit?'wn':'ok',J=JIB();
  const it=[['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+"'":'–',G0?'':'bd'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+"'":'–',G1?'':'bd'],
-  ['Boom angle',G0?(G0.a*180/Math.PI).toFixed(1)+'°':'–',''],...(J?[[J.t==='L'?'Jib angle':'Jib offset',G0?(J.t==='L'?G0.jang:G0.joff).toFixed(1)+'°':'–','']]:[]),
+  ['Boom angle',G0?(G0.a*180/Math.PI).toFixed(1)+'°':'–',''],...(J?[[J.t==='L'?'Jib to boom':'Jib offset',G0?(+G0.joff).toFixed(1)+'°':'–','']]:[]),
   ['Tip height',G0?((G0.J?G0.jy:G0.by)).toFixed(1)+"'":'–','opt'],['Boom / combo',(num(p.boom)||'–')+"' · "+(p.tele||'').replace(/ /g,'/'),'opt'],
   ['Cap @ pick',capS(C0),C0&&C0.v===null?'bd':cls(u0)],['Cap @ set',capS(C1),C1&&C1.v===null?'bd':cls(u1)],['% of chart',um<0?'–':um.toFixed(1)+'%',cls(um)],
   ['Clearance',isFinite(cl)?(cl<0?'INSIDE':fi(Math.max(cl,0))):'–',isFinite(cl)?(cl<2?'bd':cl<10?'wn':'ok'):''],
@@ -722,7 +722,7 @@ function planFields(){const p=P(),c=PCR();
 function plan(full){
  const p=P();if(!$('#plan'))return;if(p.auto!==false&&chartCfg()){const b0=p.boom;autoPick();if(b0!==p.boom)full=true}if(full)planFields();
  drawPlan();const e=drawElev(),sw=Math.abs(sweep(p.pa,p.sa)),[px,py]=pol(num(p.r0),p.pa),[sx,sy]=pol(num(p.r1),p.sa);
- $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],[e.jinfo?'Jib tip height':'Tip height',e.tip],...(e.jinfo?[['Boom tip height',e.jinfo.bt+' ft'],['Jib angle',e.jinfo.ja+'°']]:[]),['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],[e.jinfo?'Jib tip height':'Tip height',e.tip],...(e.jinfo?[['Boom tip height',e.jinfo.bt+' ft'],['Jib angle to boom',e.jinfo.ja+'°']]:[]),['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
  const C0=capAt(num(p.r0)),C1=capAt(num(p.r1)),ld=num(p.load),u=c=>c&&c.v&&ld?(ld/c.v*100):NaN,crit=num(co.crit)||75;
  const capTxt=c=>c?(c.v?fmtLb(c.v)+` @ ${c.r} ft`+(c.b!==num(p.boom)?` (${c.b} ft col)`:''):'Off chart'):'–';
  $('#ro').insertAdjacentHTML('beforeend',[['Chart cap — pick',capTxt(C0)],['Chart cap — set',capTxt(C1)],['% of chart — pick',isNaN(u(C0))?'–':u(C0).toFixed(1)+'%'],['% of chart — set',isNaN(u(C1))?'–':u(C1).toFixed(1)+'%']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join(''));
@@ -784,11 +784,11 @@ function planEvents(){
   ed={h:t.dataset.e,kr,a0:G.a};el.setPointerCapture(e.pointerId)});
  el.addEventListener('pointermove',e=>{if(!ed)return;const p=P(),q=ePt(e),L=num(p.boom),ph=num(p.pivH),J=JIB(),D=Math.PI/180;
   let a=ed.a0,off=J?J.off:0;
-  if(J&&J.t==='L'){const G0=geom(num(p[ed.kr]))||{jang:45};let ang=J.bang*D,j=(ed.j0??G0.jang)*D;if(ed.j0==null)ed.j0=G0.jang;
-   if(ed.h==='b'){const raw=Math.max(1,Math.min(89,Math.round(Math.atan2(q.z-ph,Math.max(q.x,.1))/D*2)/2));p.bang=String(raw);ang=raw*D;p.auto=false;setBangOpt()}
-   else{const bx=L*Math.cos(ang),bz=ph+L*Math.sin(ang);j=Math.max(1*D,Math.min(88*D,Math.atan2(q.z-bz,q.x-bx)));ed.j0=j/D}
-   const r=L*Math.cos(ang)+J.l*Math.cos(j);p[ed.kr]=String(Math.max(0.5,Math.round(r*2)/2));live();$('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';return}
-  if(ed.h==='b')a=Math.max(.5*D,Math.min(89.5*D,Math.atan2(q.z-ph,Math.max(q.x,.1))));
+  if(J&&J.t==='L'){const G0=geom(num(p[ed.kr]))||{jang:45};let ang=Math.min(J.bang,82)*D,j=(ed.j0??G0.jang)*D;if(ed.j0==null)ed.j0=G0.jang;
+   if(ed.h==='b'){const raw=Math.max(1,Math.min(82,Math.round(Math.atan2(q.z-ph,Math.max(q.x,.1))/D*2)/2));p.bang=String(raw);ang=raw*D;j=Math.min(j,ang);p.auto=false;setBangOpt()}
+   else{const bx=L*Math.cos(ang),bz=ph+L*Math.sin(ang);j=Math.max(0,Math.min(ang,Math.atan2(q.z-bz,q.x-bx)));ed.j0=j/D}
+   const r=L*Math.cos(ang)+J.l*Math.cos(j);p.auto=false;p[ed.kr]=String(Math.max(0.5,Math.ceil(r*2-1e-6)/2));live();$('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';return}
+  if(ed.h==='b')a=Math.max(.5*D,Math.min(82*D,Math.atan2(q.z-ph,Math.max(q.x,.1))));
   else if(J){const bx=L*Math.cos(a),bz=ph+L*Math.sin(a),ja=Math.atan2(q.z-bz,q.x-bx),F=J.t==='F';off=Math.max(0,Math.min(F?40:45,a/D-ja/D));off=F?Math.round(off/20)*20:Math.round(off*2)/2;p.joff=String(off)}
   const r=L*Math.cos(a)+(J?J.l*Math.cos(a-off*D):0);p[ed.kr]=String(Math.max(0.5,Math.round(r*2)/2));
   live();$('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';if(J){$('#pjo').value=p.joff;$('#pjos').value=p.joff}});
