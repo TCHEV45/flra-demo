@@ -44,7 +44,23 @@ label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .tabs button[aria-selected=true]{border-color:var(--brand);color:var(--brand)}
 .demo{max-width:900px;margin:10px auto 0;padding:0 max(4vw,14px);font-size:13px;color:var(--mut)}
 </style>
+<style>
+.burger{width:48px;height:48px;border:2px solid #444;border-radius:8px;background:#222;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.burger i,.burger i::before,.burger i::after{display:block;width:22px;height:3px;background:#fff;border-radius:2px;position:relative;content:""}
+.burger i::before{position:absolute;top:-7px}.burger i::after{position:absolute;top:7px}
+.drawer{position:fixed;inset:0;z-index:30;display:flex}
+.drawer .scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.drawer nav{position:relative;width:min(300px,85vw);height:100%;background:var(--paper);border-right:6px solid var(--brand);padding:16px;overflow:auto;animation:slin .18s ease-out}
+@keyframes slin{from{transform:translateX(-100%)}}
+.drawer h3{font:700 26px "Barlow Condensed",Barlow,sans-serif;margin:4px 0 14px}
+.drawer button{display:block;width:100%;text-align:left;min-height:50px;padding:10px 14px;margin-bottom:6px;border:2px solid var(--line);border-radius:8px;background:var(--paper);font-weight:700;font-size:17px;cursor:pointer}
+.drawer button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.drawer hr{border:0;border-top:2px solid var(--soft);margin:12px 0}
+@media(max-width:600px){.acts #bSetup,.acts #bSaved,.acts #bNew{display:none}}
+@media print{.burger,.drawer{display:none!important}}
+</style>
 <header class="top"><div class="in">
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i></button>
   <div class="logo" id="logo">AC</div>
   <div class="co"><h1 id="coName">Acme Crane Services</h1><p><span id="formTitle">Crane Lift FLRA</span> · <span id="formNo">Form SF-101</span></p></div>
   <div class="acts">
@@ -54,6 +70,17 @@ label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
     <button class="btn pri" id="bPrint">Print / PDF</button>
   </div>
 </div></header>
+<div class="drawer hide" id="drawer"><div class="scrim" data-x></div><nav aria-label="Main menu">
+ <h3>Menu</h3>
+ <button data-go="form" class="on">Crane Lift FLRA</button>
+ <button data-go="planner">Site planner &amp; range diagram</button>
+ <hr>
+ <button data-act="bNew">New FLRA</button>
+ <button data-act="bSaved">Saved FLRAs</button>
+ <button data-act="bSetup">Company setup</button>
+ <button data-act="bPrint">Print / PDF</button>
+ <hr><button data-x>Close menu</button>
+</nav></div>
 <nav class="tabs" aria-label="Form sections"><div class="in" id="tabs" role="tablist"></div></nav>
 <p class="demo">Demo copy: "Acme Crane Services" and the filled-in job are sample data. Hit Company setup to put your own name, logo and colours on it.</p>
 
@@ -139,46 +166,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 <p class="note">Calculations are based on the given weight and confirmed with the LMI. If there's a big enough difference, do a new evaluation. Always confirm against the crane's load chart and LMI.</p>
 </section>
 
-<style>
-.pv{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
-.pv>div{min-width:0}
-.svgbox{border:2px solid var(--line);border-radius:8px;background:light-dark(#f7f6f2,#181818);touch-action:none;position:relative}
-.svgbox svg{display:block;width:100%;height:auto;user-select:none}
-.svgbox .cap{position:absolute;left:8px;top:6px;font:700 15px "Barlow Condensed",Barlow,sans-serif;background:var(--paper);padding:2px 8px;border-radius:4px;border:1px solid var(--line)}
-.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin:10px 0}
-.ro div{border:2px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper)}
-.ro span{display:block;font-size:12px;color:var(--mut);font-weight:600}
-.ro b{font:700 22px "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
-.pmsg{border-radius:8px;padding:8px 12px;margin:6px 0;font-weight:600}
-.pmsg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);border:2px solid var(--ok)}
-.pmsg.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);border:2px solid var(--bad)}
-.seg2{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.seg2 button{min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:6px;background:var(--paper);font-weight:700;cursor:pointer}
-.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.obj{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.8fr)) auto;gap:6px;align-items:end;margin-bottom:6px}
-.obj input{min-height:40px;padding:6px 8px}
-.obj label{font-size:12px;margin:0}
-@media(max-width:760px){.pv{grid-template-columns:1fr}}
-@media(max-width:460px){.obj{grid-template-columns:1fr 1fr 1fr}.obj>div:first-child{grid-column:1/-1}}
-</style>
-<section class="sec tab" data-tab="plan"><h2>Site plan &amp; range diagram</h2>
-<div class="g" style="margin-bottom:10px">
-  <div><label for="pl_c">Plan for</label><select id="pl_c"></select></div>
-  <div><label for="pl_ph">Boom pivot height (ft)</label><input id="pl_ph" inputmode="decimal" data-k="plan.pivH"></div>
-  <div><label for="pl_ts">Tail swing radius (ft)</label><input id="pl_ts" inputmode="decimal" data-k="plan.tail" placeholder="From spec sheet"></div>
-  <div><label for="pl_cl">Carrier length (ft)</label><input id="pl_cl" inputmode="decimal" data-k="plan.carL"></div>
-</div>
-<div class="seg2" id="addBtns"><button data-add="obj">+ Building / obstacle</button><button data-add="line">+ Power line</button><button data-add="reset">Reset pick &amp; set</button></div>
-<div class="pv">
-  <div><div class="svgbox"><span class="cap">Plan view — drag P, S, obstacles, line ends</span><svg id="plan" viewBox="0 0 100 100" aria-label="Site plan"></svg></div></div>
-  <div><div class="svgbox"><span class="cap" id="elCap">Range diagram</span><svg id="elev" viewBox="0 0 100 100" aria-label="Range diagram"></svg></div>
-   <div class="seg2" id="elPos"><button data-p="pick" class="on">At pick (initial radius)</button><button data-p="set">At set (set radius)</button></div></div>
-</div>
-<div class="ro" id="ro"></div>
-<div id="pmsgs"></div>
-<div id="objList"></div>
-<p class="note">Schematic only: straight boom from the centre of rotation, boom deflection and pivot offset not included, nothing to scale but distances. Always confirm on the LMI, the load chart and a site walk.</p>
-</section>
+
 
 <style>
 .task{border:2px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px;border-left:8px solid var(--brand)}
@@ -226,6 +214,71 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 </div>
 <div id="crewList"></div>
 <label for="p4">Company use / supervisor review</label><textarea id="p4" rows="2" data-k="sign.review"></textarea>
+</section>
+</main>
+<style>
+#planPage{max-width:1100px;margin:auto;padding:16px max(4vw,14px) 60px}
+.pv{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.pv>div{min-width:0}
+.svgbox{border:2px solid var(--line);border-radius:8px;background:light-dark(#f7f6f2,#181818);touch-action:none;position:relative;outline:none}
+.svgbox:focus-visible{outline:3px solid var(--brand)}
+.svgbox svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.svgbox .cap{position:absolute;left:8px;top:6px;font:700 14px "Barlow Condensed",Barlow,sans-serif;background:var(--paper);padding:2px 8px;border-radius:4px;border:1px solid var(--line);pointer-events:none}
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin:10px 0}
+.ro div{border:2px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper)}
+.ro span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.ro b{font:700 22px "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.pmsg{border-radius:8px;padding:8px 12px;margin:6px 0;font-weight:600}
+.pmsg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);border:2px solid var(--ok)}
+.pmsg.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);border:2px solid var(--bad)}
+.seg2{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg2 button{min-height:40px;padding:4px 12px;border:2px solid var(--line);border-radius:6px;background:var(--paper);font-weight:700;cursor:pointer}
+.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.obj{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.8fr)) auto;gap:6px;align-items:end;margin-bottom:6px}
+.obj input{min-height:40px;padding:6px 8px}
+.obj label{font-size:12px;margin:0}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:4px}
+.pad button{border:2px solid var(--line);border-radius:8px;background:var(--paper);font:700 20px Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
+.pad button:active{background:var(--brand);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--paper)}
+.ctl .sel{flex:1 1 200px;font-weight:600}
+.ctl .sel b{display:block;font:700 20px "Barlow Condensed",Barlow,sans-serif}
+@media(max-width:760px){.pv{grid-template-columns:1fr}}
+.pg{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+@media(max-width:600px){.pg{grid-template-columns:1fr 1fr}.pg>div:first-child,.pg>div:last-child{grid-column:1/-1}}
+@media(max-width:460px){.obj{grid-template-columns:1fr 1fr 1fr}.obj>div:first-child{grid-column:1/-1}}
+</style>
+<main id="planPage" class="hide">
+<section class="sec"><h2>Site planner &amp; range diagram</h2>
+<div class="g pg" style="margin-bottom:10px">
+  <div><label for="plc0">Crane library</label><select id="plc0"></select><p class="note" id="pInfo" style="margin:4px 0 0"></p></div>
+  <div><label for="pcb">Boom length (ft)</label><select id="pcb" class="hide"></select><input id="pcbt" inputmode="decimal" placeholder="Boom length"></div>
+  <div><label for="pco">Outrigger setup</label><select id="pco"></select></div>
+  <div><label for="pcj">Jib</label><select id="pcj"></select></div>
+  <div><label for="pr0">Pick radius (ft)</label><input id="pr0" inputmode="decimal"></div>
+  <div><label for="pr1">Set radius (ft)</label><input id="pr1" inputmode="decimal"></div>
+  <div><label for="pl_ph">Boom pivot height (ft)</label><input id="pl_ph" inputmode="decimal"></div>
+  <div><label for="pl_ts">Tail swing radius (ft)</label><input id="pl_ts" inputmode="decimal" placeholder="From spec sheet"></div>
+  <div><label for="pl_cl">Carrier length (ft)</label><input id="pl_cl" inputmode="decimal"></div>
+  <div><label for="pl_c">Link to FLRA lift calc</label><select id="pl_c"></select><div class="seg2" style="margin:6px 0 0"><button id="pPull">Pull from calc</button><button id="pPush">Send radii to calc</button></div></div>
+</div>
+<div class="seg2" id="addBtns"><button data-add="obj">+ Building / obstacle</button><button data-add="line">+ Power line</button><button data-add="reset">Reset pick &amp; set</button></div>
+<div class="pv">
+  <div><div class="svgbox" id="planBox" tabindex="0" aria-label="Plan view. Tap an item to select it, drag to move, arrow keys for fine moves."><span class="cap">Plan view — tap to select, drag or use arrows</span><svg id="plan" viewBox="0 0 100 100"></svg></div></div>
+  <div><div class="svgbox"><span class="cap" id="elCap">Range diagram</span><svg id="elev" viewBox="0 0 100 100" aria-label="Range diagram"></svg></div>
+   <div class="seg2" id="elPos"><button data-p="pick" class="on">At pick</button><button data-p="set">At set</button></div></div>
+</div>
+<div class="ctl">
+  <div class="sel" id="selInfo">Tap P, S, an obstacle or a power line end to select it.</div>
+  <div class="pad" id="pad" aria-label="Fine move"><span></span><button data-mv="0,1" aria-label="Up">▲</button><span></span><button data-mv="-1,0" aria-label="Left">◀</button><button data-mv="sel" aria-label="Next item" style="font-size:13px">Next</button><button data-mv="1,0" aria-label="Right">▶</button><span></span><button data-mv="0,-1" aria-label="Down">▼</button><span></span></div>
+  <div><label for="stp">Step</label><div class="seg2" id="stp" style="margin:0"><button data-s="0.5" class="on">0.5 ft / 1°</button><button data-s="1">1 ft / 2°</button><button data-s="5">5 ft / 10°</button></div>
+   <label style="margin-top:8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="fine" checked style="width:22px;min-height:22px"> Fine drag (moves half speed)</label></div>
+</div>
+<p class="note">P and S: ◀ ▶ swing the point, ▲ ▼ change the radius. Obstacles and line ends move ◀ ▶ ▲ ▼ on the grid (north is up). On a keyboard, arrows work once the plan is selected; hold Shift for 5×.</p>
+<div class="ro" id="ro"></div>
+<div id="pmsgs"></div>
+<div id="objList"></div>
+<p class="note">Schematic only: straight boom from the centre of rotation, no boom deflection or pivot offset. Confirm on the LMI, the load chart and a site walk.</p>
 </section>
 </main>
 
@@ -417,110 +470,158 @@ function pad(el,i){
  cv.onpointerup=()=>{if(!on)return;on=false;f.crew[i].s=cv.toDataURL();save()};
 }
 
-/* ---------- Site plan & range diagram ---------- */
+/* ---------- Site planner & range diagram (own page) ---------- */
 const ftin=s=>{const m=String(s||'').match(/(\d+(?:\.\d+)?)\s*'\s*(\d+(?:\.\d+)?)?/);return m?+m[1]+(+(m[2]||0))/12:num(s)};
-const SVGNS='http://www.w3.org/2000/svg';let elPos='pick',drag=null;
-function P(){f.plan=f.plan||{};const p=f.plan;if(p.ci==null)p.ci=0;if(p.pa==null)p.pa=20;if(p.sa==null)p.sa=110;if(!p.pivH)p.pivH='9';if(!p.carL)p.carL='50';p.objs=p.objs||[];return p}
-const PC=()=>f.calcs[Math.min(P().ci,f.calcs.length-1)]||{};
+let elPos='pick',drag=null,selItem='P',frozenVB=null,stepMul=0.5;
+function P(){f.plan=f.plan||{};const p=f.plan;
+ if(p.pa==null)p.pa=20;if(p.sa==null)p.sa=110;if(!p.pivH)p.pivH='9';if(!p.carL)p.carL='50';p.objs=p.objs||[];if(p.ci==null)p.ci=0;
+ if(p.lib==null){const k=f.calcs[0]||{};p.lib=f.crane?.lib||'';p.boom=k.boom||'';p.r0=k.r0||'';p.r1=k.r1||'';p.out=f.crane?.out||'';p.jib=f.crane?.jib||''}
+ return p}
+const PCR=()=>CRANES.find(c=>c.id===P().lib);
 const pol=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
 const brg=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
 function sweep(a,b){let d=((b-a)%360+360)%360;if(d>180)d-=360;return d}
 function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+const rr=v=>Math.round(v*2)/2;
 function planCheck(){
- const p=P(),k=PC(),L=num(k.boom),r0=num(k.r0)||num(k.r1),r1=num(k.r1)||r0,ph=num(p.pivH),out=[];
- const sw=sweep(p.pa,p.sa),steps=36;
- const bh=(r,x)=>L>r?ph+x*Math.sqrt(L*L-r*r)/r:NaN;
- p.objs.forEach(o=>{if(o.k==='line')return;
-  let worst=Infinity,hit=false;
+ const p=P(),L=num(p.boom),r0=num(p.r0)||num(p.r1),r1=num(p.r1)||r0,ph=num(p.pivH),out=[];
+ const sw=sweep(p.pa,p.sa),steps=36,bh=(r,x)=>L>r?ph+x*Math.sqrt(L*L-r*r)/r:NaN;
+ if(L&&(r0>=L||r1>=L))out.push(['bad','Radius is longer than the boom — not possible.']);
+ p.objs.forEach(o=>{if(o.k==='line')return;let worst=Infinity,hit=false;
   for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
    for(let j=1;j<=30;j++){const x=tx*j/30,y=ty*j/30,d=Math.hypot(x,y);
     if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2){hit=true;worst=Math.min(worst,bh(r,d)-num(o.h))}}}
-  if(hit)out.push([worst<10?'bad':'ok',`${o.n||'Obstacle'}: boom passes over it with ${isFinite(worst)?worst.toFixed(1)+' ft':'no'} clearance${worst<10?' — less than 10 ft, check it':''}.`]);
-  else out.push(['ok',`${o.n||'Obstacle'}: clear of the swing path.`])});
+  out.push(hit?[worst<10?'bad':'ok',`${o.n||'Obstacle'}: boom passes over it with ${isFinite(worst)?worst.toFixed(1)+' ft':'no'} clearance${worst<10?' — under 10 ft, check it':''}.`]:['ok',`${o.n||'Obstacle'}: clear of the swing path.`])});
  p.objs.filter(o=>o.k==='line').forEach(o=>{let m=Infinity;const lad=num(o.lad)||0;
-  for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
-   for(let j=0;j<=20;j++)m=Math.min(m,segDist(tx*j/20,ty*j/20,o.x1,o.y1,o.x2,o.y2))}
+  for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);for(let j=0;j<=20;j++)m=Math.min(m,segDist(tx*j/20,ty*j/20,o.x1,o.y1,o.x2,o.y2))}
   out.push([m<lad?'bad':'ok',`${o.n||'Power line'}: closest approach ${m.toFixed(1)} ft (plan view) vs limit of approach ${lad} ft${m<lad?' — TOO CLOSE':''}.`])});
- const ts=num(p.tail);if(ts)p.objs.forEach(o=>{if(o.k==='line')return;const dx=Math.max(Math.abs(o.x)-num(o.w)/2,0),dy=Math.max(Math.abs(o.y)-num(o.d)/2,0),d=Math.hypot(dx,dy);if(d<ts+2)out.push(['bad',`${o.n||'Obstacle'} is inside or within 2 ft of the tail swing (${ts} ft).`])});
+ const ts=num(p.tail);if(ts)p.objs.forEach(o=>{if(o.k==='line')return;const dx=Math.max(Math.abs(o.x)-num(o.w)/2,0),dy=Math.max(Math.abs(o.y)-num(o.d)/2,0);if(Math.hypot(dx,dy)<ts+2)out.push(['bad',`${o.n||'Obstacle'} is inside or within 2 ft of the tail swing (${ts} ft).`])});
  return out;
 }
+function planVB(){const p=P(),r0=num(p.r0),r1=num(p.r1);
+ const ext=Math.max(r0,r1,num(p.tail),40,...p.objs.map(o=>o.k==='line'?Math.max(Math.hypot(o.x1,o.y1),Math.hypot(o.x2,o.y2)):Math.hypot(o.x,o.y)+num(o.w)))*1.2;return Math.ceil(ext/10)*10}
 function drawPlan(){
- const p=P(),k=PC(),c=crane(),r0=num(k.r0),r1=num(k.r1),L=num(k.boom),sv=$('#plan');if(!sv)return;
- const ext=Math.max(r0,r1,num(p.tail),40,...p.objs.map(o=>o.k==='line'?Math.max(Math.hypot(o.x1,o.y1),Math.hypot(o.x2,o.y2)):Math.hypot(o.x,o.y)+num(o.w)))*1.2,R=Math.ceil(ext/10)*10;
- sv.setAttribute('viewBox',`${-R} ${-R} ${2*R} ${2*R}`);const s=R/100,g=[];
+ const p=P(),c=PCR(),r0=num(p.r0),r1=num(p.r1),sv=$('#plan');if(!sv)return;
+ const R=frozenVB||planVB();sv.setAttribute('viewBox',`${-R} ${-R} ${2*R} ${2*R}`);const s=R/100,g=[];
  for(let v=-R;v<=R;v+=10)g.push(`<line x1="${v}" y1="${-R}" x2="${v}" y2="${R}" stroke="currentColor" stroke-opacity="${v%50?.08:.2}" stroke-width="${s*.3}"/><line x1="${-R}" y1="${v}" x2="${R}" y2="${v}" stroke="currentColor" stroke-opacity="${v%50?.08:.2}" stroke-width="${s*.3}"/>`);
- const ow=c?ftin((f.crane.out||'').split(' x ')[0].replace(/^\D+/,'')):0,ol=c?ftin((f.crane.out||'').split(' x ')[1]):0,cw=c?ftin(c.trav):10,cl=num(p.carL)||50;
+ const parts=(p.out||'').split(' x '),ow=ftin((parts[0]||'').replace(/^\D+/,'')),ol=ftin(parts[1]),cw=c?ftin(c.trav):10,cl=num(p.carL)||50;
  if(ow&&ol)g.push(`<rect x="${-ow/2}" y="${-ol/2}" width="${ow}" height="${ol}" fill="none" stroke="var(--brand)" stroke-width="${s*.8}" stroke-dasharray="${s*2} ${s*1.5}"/>`);
  g.push(`<rect x="${-cw/2}" y="${-cl/2}" width="${cw}" height="${cl}" rx="${s*1.5}" fill="#333" opacity=".85"/><circle r="${cw*.45}" fill="var(--brand)"/>`);
  if(num(p.tail))g.push(`<circle r="${num(p.tail)}" fill="none" stroke="var(--bad)" stroke-width="${s*.6}" stroke-dasharray="${s*1.5} ${s}"/>`);
+ const ring=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffb300" stroke-width="${s*1.2}" pointer-events="none"/>`;
  p.objs.forEach((o,i)=>{if(o.k==='line'){const lad=num(o.lad)||0;
-   g.push(`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-opacity=".18" stroke-width="${lad*2}" stroke-linecap="round"/><line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-width="${s*.8}"/><circle data-d="l${i}a" cx="${o.x1}" cy="${o.y1}" r="${s*3}" fill="var(--bad)"/><circle data-d="l${i}b" cx="${o.x2}" cy="${o.y2}" r="${s*3}" fill="var(--bad)"/><text x="${(o.x1+o.x2)/2}" y="${(o.y1+o.y2)/2-s*3}" font-size="${s*6}" text-anchor="middle" fill="var(--bad)" font-weight="700">${esc(o.n||'Power line')}</text>`)}
-  else g.push(`<rect data-d="o${i}" x="${o.x-num(o.w)/2}" y="${o.y-num(o.d)/2}" width="${num(o.w)}" height="${num(o.d)}" fill="#7a6a55" fill-opacity=".55" stroke="currentColor" stroke-width="${s*.5}" style="cursor:move"/><text x="${o.x}" y="${o.y+s*1.5}" font-size="${s*5.6}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${esc(o.n||'Obstacle')} ${num(o.h)}'</text>`)});
+   g.push(`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-opacity=".18" stroke-width="${lad*2}" stroke-linecap="round" pointer-events="none"/><line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="var(--bad)" stroke-width="${s*.8}" pointer-events="none"/>`);
+   ['a','b'].forEach(e=>{const x=e==='a'?o.x1:o.x2,y=e==='a'?o.y1:o.y2;g.push(`<circle data-d="l${i}${e}" cx="${x}" cy="${y}" r="${s*6}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${s*3}" fill="var(--bad)" pointer-events="none"/>`+(selItem==='l'+i+e?ring(x,y,s*5):''))});
+   g.push(`<text x="${(o.x1+o.x2)/2}" y="${(o.y1+o.y2)/2-s*3}" font-size="${s*5.5}" text-anchor="middle" fill="var(--bad)" font-weight="700" pointer-events="none">${esc(o.n||'Power line')}</text>`)}
+  else g.push(`<rect data-d="o${i}" x="${o.x-num(o.w)/2}" y="${o.y-num(o.d)/2}" width="${num(o.w)}" height="${num(o.d)}" fill="#7a6a55" fill-opacity=".55" stroke="${selItem==='o'+i?'#ffb300':'currentColor'}" stroke-width="${s*(selItem==='o'+i?1.4:.5)}" style="cursor:move"/><text x="${o.x}" y="${o.y+s*1.5}" font-size="${s*5}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${esc(o.n||'Obstacle')} ${num(o.h)}'</text>`)});
  const sw=sweep(p.pa,p.sa);
  if(r0||r1){const pts=[];for(let i=0;i<=40;i++){const a=p.pa+sw*i/40,r=(r0||r1)+((r1||r0)-(r0||r1))*i/40,[x,y]=pol(r,a);pts.push(x.toFixed(2)+','+y.toFixed(2))}
-  g.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--brand)" stroke-width="${s*1}" stroke-dasharray="${s*3} ${s*2}"/>`)}
+  g.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--brand)" stroke-width="${s}" stroke-dasharray="${s*3} ${s*2}" pointer-events="none"/>`)}
  [['P',p.pa,r0,'Pick'],['S',p.sa,r1,'Set']].forEach(([t,a,r,lab])=>{if(!r)return;const[x,y]=pol(r,a);
-  g.push(`<circle r="${r}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="${s*.4}"/><line x1="0" y1="0" x2="${x}" y2="${y}" stroke="currentColor" stroke-width="${s*.9}"/><circle data-d="${t}" cx="${x}" cy="${y}" r="${s*5.5}" fill="${t==='P'?'#1565c0':'var(--ok)'}" stroke="#fff" stroke-width="${s*.7}" style="cursor:grab"/><text x="${x}" y="${y+s*1.7}" font-size="${s*6}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${t}</text><text x="${x}" y="${y-s*8}" font-size="${s*5.6}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${lab} ${r.toFixed(1)}'</text>`)});
- g.push(`<g transform="translate(${R-s*9} ${-R+s*9})"><path d="M0 ${-s*6}L${s*3} ${s*3}L0 ${s*1}L${-s*3} ${s*3}Z" fill="currentColor"/><text y="${s*9}" font-size="${s*6}" text-anchor="middle" fill="currentColor" font-weight="700">N</text></g><text x="${-R+s*3}" y="${R-s*3}" font-size="${s*5}" fill="currentColor" opacity=".7">Grid 10 ft</text>`);
+  g.push(`<circle r="${r}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="${s*.4}" pointer-events="none"/><line x1="0" y1="0" x2="${x}" y2="${y}" stroke="currentColor" stroke-width="${s*.9}" pointer-events="none"/><circle data-d="${t}" cx="${x}" cy="${y}" r="${s*8}" fill="transparent" style="cursor:grab"/><circle cx="${x}" cy="${y}" r="${s*5.5}" fill="${t==='P'?'#1565c0':'var(--ok)'}" stroke="#fff" stroke-width="${s*.7}" pointer-events="none"/>${selItem===t?ring(x,y,s*8):''}<text x="${x}" y="${y+s*2}" font-size="${s*6}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${t}</text><text x="${x}" y="${y-s*9.5}" font-size="${s*5.2}" text-anchor="middle" fill="currentColor" font-weight="700" pointer-events="none">${lab} ${r.toFixed(1)}'</text>`)});
+ g.push(`<g transform="translate(${R-s*9} ${-R+s*12})" pointer-events="none"><path d="M0 ${-s*6}L${s*3} ${s*3}L0 ${s*1}L${-s*3} ${s*3}Z" fill="currentColor"/><text y="${s*9}" font-size="${s*5}" text-anchor="middle" fill="currentColor" font-weight="700">N</text></g><text x="${-R+s*3}" y="${R-s*3}" font-size="${s*4.5}" fill="currentColor" opacity=".7" pointer-events="none">Grid 10 ft</text>`);
  sv.innerHTML=g.join('');
 }
 function drawElev(){
- const p=P(),k=PC(),sv=$('#elev');if(!sv)return;const L=num(k.boom),ph=num(p.pivH),r=num(elPos==='pick'?k.r0:k.r1)||num(k.r1)||num(k.r0);
+ const p=P(),sv=$('#elev');if(!sv)return;const L=num(p.boom),ph=num(p.pivH),r=num(elPos==='pick'?p.r0:p.r1)||num(p.r1)||num(p.r0);
  const W=Math.max(L,r,40)*1.12,H=Math.max(L+ph,30)*1.1,s=Math.max(W,H)/100,g=[];
  sv.setAttribute('viewBox',`${-W*.12} ${-H} ${W*1.12} ${H*1.06}`);
  for(let v=0;v<=H;v+=10)g.push(`<line x1="${-W*.12}" y1="${-v}" x2="${W}" y2="${-v}" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
  for(let v=0;v<=W;v+=10)g.push(`<line x1="${v}" y1="${-H}" x2="${v}" y2="0" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
- g.push(`<rect x="${-W*.12}" y="0" width="${W*1.12}" height="${H*.06}" fill="#8d7b63" opacity=".5"/><rect x="${-14}" y="${-ph+1}" width="28" height="${ph-2.5}" rx="1.5" fill="#333" opacity=".85"/><circle cx="-9" cy="-1.6" r="1.6" fill="#222"/><circle cx="9" cy="-1.6" r="1.6" fill="#222"/><circle cx="0" cy="${-ph}" r="${s*1.4}" fill="var(--brand)"/>`);
+ g.push(`<rect x="${-W*.12}" y="0" width="${W*1.12}" height="${H*.06}" fill="#8d7b63" opacity=".5"/><rect x="${-14}" y="${-ph+1}" width="28" height="${Math.max(ph-2.5,1)}" rx="1.5" fill="#333" opacity=".85"/><circle cx="-9" cy="-1.6" r="1.6" fill="#222"/><circle cx="9" cy="-1.6" r="1.6" fill="#222"/><circle cx="0" cy="${-ph}" r="${s*1.4}" fill="var(--brand)"/>`);
  const sw=sweep(p.pa,p.sa);
  p.objs.forEach(o=>{if(o.k==='line')return;let near=Infinity;for(let i=0;i<=36;i++){const a=p.pa+sw*i/36;for(let j=1;j<=60;j++){const d=Math.max(r,60)*j/60,[x,y]=pol(d,a);if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2)near=Math.min(near,d)}}
   if(isFinite(near)){const w=Math.min(num(o.w),num(o.d))||8;g.push(`<rect x="${near}" y="${-num(o.h)}" width="${w}" height="${num(o.h)}" fill="#7a6a55" fill-opacity=".6" stroke="currentColor" stroke-width="${s*.4}"/><text x="${near+w/2}" y="${-num(o.h)-s*2}" font-size="${s*3.6}" text-anchor="middle" fill="currentColor" font-weight="700">${esc(o.n||'Obstacle')}</text>`)}});
  let ang='–',tip='–';
- if(L&&r&&r<L){const th=ph+Math.sqrt(L*L-r*r);ang=(Math.acos(r/L)*180/Math.PI).toFixed(1)+'°';tip=th.toFixed(1)+' ft';
-  g.push(`<line x1="0" y1="${-ph}" x2="${r}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/><line x1="${r}" y1="${-th}" x2="${r}" y2="${-Math.max(th*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${r-2}" y="${-Math.max(th*.12,3)}" width="4" height="${Math.max(th*.12,3)}" fill="var(--warn)"/>
-  <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(Math.acos(r/L))} ${-ph-s*12*Math.sin(Math.acos(r/L))}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
+ if(L&&r&&r<L){const a=Math.acos(r/L),th=ph+Math.sqrt(L*L-r*r);ang=(a*180/Math.PI).toFixed(1)+'°';tip=th.toFixed(1)+' ft';
+  g.push(`<line x1="0" y1="${-ph}" x2="${r}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/>`);
+  const c=PCR(),J=/^e\d+$/.test(p.jib||'')&&c?c.jibErect[+p.jib.slice(1)]:null;
+  if(J){const jl=num(J[0].replace('K-','')),ja=a-0*Math.PI/180,jx=r+jl*Math.cos(ja),jy=th+jl*Math.sin(ja);g.push(`<line x1="${r}" y1="${-th}" x2="${jx}" y2="${-jy}" stroke="var(--warn)" stroke-width="${s*1.4}" stroke-linecap="round"/><text x="${jx}" y="${-jy-s*2}" font-size="${s*3.6}" fill="currentColor" font-weight="700">${esc(J[0])} jib (0°)</text>`)}
+  g.push(`<line x1="${r}" y1="${-th}" x2="${r}" y2="${-Math.max(th*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${r-2}" y="${-Math.max(th*.12,3)}" width="4" height="${Math.max(th*.12,3)}" fill="var(--warn)"/>
+  <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(a)} ${-ph-s*12*Math.sin(a)}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
   <line x1="0" y1="${s*2.5}" x2="${r}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${r/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
   <text x="${r+s*2}" y="${-th}" font-size="${s*3.8}" fill="currentColor" font-weight="700">tip ${th.toFixed(1)}'</text>`)}
- else g.push(`<text x="${W*.3}" y="${-H/2}" font-size="${s*5}" fill="currentColor">Enter boom length and radius</text>`);
+ else g.push(`<text x="${W*.25}" y="${-H/2}" font-size="${s*5}" fill="currentColor">${L&&r>=L?'Radius longer than boom':'Enter boom length and radius'}</text>`);
  sv.innerHTML=g.join('');$('#elCap').textContent=`Range diagram — ${elPos==='pick'?'pick':'set'} · ${L||'–'} ft boom`;
  return {ang,tip};
 }
-function plan(){
- const p=P(),k=PC();if(!$('#plan'))return;
+function selText(){const p=P(),s=selItem;if(s==='P'||s==='S'){const pk=s==='P';return `<span>Selected</span><b>${pk?'Pick':'Set'} — ${num(pk?p.r0:p.r1).toFixed(1)} ft at ${Math.round(pk?p.pa:p.sa)}°</b>`}
+ if(s&&s[0]==='o'){const o=p.objs[+s.slice(1)];return o?`<span>Selected</span><b>${esc(o.n||'Obstacle')} — ${o.x} E, ${-o.y} N</b>`:''}
+ if(s&&s[0]==='l'){const o=p.objs[+s.slice(1,-1)];return o?`<span>Selected</span><b>${esc(o.n||'Power line')} end ${s.endsWith('a')?'1':'2'}</b>`:''}
+ return 'Tap P, S, an obstacle or a power line end to select it.'}
+function planFields(){const p=P(),c=PCR();
+ $('#plc0').innerHTML='<option value="">Not listed — type my own</option>'+CRANES.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('#plc0').value=p.lib||'';
+ $('#pInfo').textContent=c?'Travel: '+c.trav:'';
+ const bs=c?c.booms:[],inl=bs.map(String).includes(String(num(p.boom)))&&p.boom!=='';
+ $('#pcb').classList.toggle('hide',!c);$('#pcb').innerHTML='<option value="">Pick boom length</option>'+bs.map(b=>`<option value="${b}">${b} ft</option>`).join('')+'<option value="__o">Other — type it in</option>';
+ $('#pcb').value=inl?String(num(p.boom)):(p.boom?'__o':'');$('#pcbt').classList.toggle('hide',!!c&&$('#pcb').value!=='__o');$('#pcbt').value=p.boom||'';
+ const outs=c?c.out:OUT_DEF;$('#pco').innerHTML='<option></option>'+outs.concat(p.out&&!outs.includes(p.out)?[p.out]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#pco').value=p.out||'';
+ $('#pcj').innerHTML='<option value="">No jib / stowed</option>'+(c?.jibErect||[]).map(([n],i)=>`<option value="e${i}">Erected — ${n} (drawn at 0°)</option>`).join('');$('#pcj').value=/^e/.test(p.jib||'')?p.jib:'';
+ $('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';$('#pl_ph').value=p.pivH;$('#pl_ts').value=p.tail||'';$('#pl_cl').value=p.carL;
  $('#pl_c').innerHTML=f.calcs.map((_,i)=>`<option value="${i}">Calculation #${i+1}</option>`).join('');$('#pl_c').value=String(Math.min(p.ci,f.calcs.length-1));
- drawPlan();const e=drawElev();const sw=Math.abs(sweep(p.pa,p.sa));
- const [px,py]=pol(num(k.r0),p.pa),[sx,sy]=pol(num(k.r1),p.sa);
- $('#ro').innerHTML=[['Boom',num(k.boom)?num(k.boom)+' ft':'–'],['Pick radius',num(k.r0)?num(k.r0).toFixed(1)+' ft':'–'],['Set radius',num(k.r1)?num(k.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],['Tip height',e.tip],['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(k.r0)&&num(k.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–'],['Capacity margin',$('#pc'+Math.min(p.ci,f.calcs.length-1))?.textContent||'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+}
+function plan(full){
+ const p=P();if(!$('#plan'))return;if(full)planFields();
+ drawPlan();const e=drawElev(),sw=Math.abs(sweep(p.pa,p.sa)),[px,py]=pol(num(p.r0),p.pa),[sx,sy]=pol(num(p.r1),p.sa);
+ $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],['Tip height',e.tip],['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
  $('#pmsgs').innerHTML=planCheck().map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');
- $('#objList').innerHTML=p.objs.map((o,i)=>o.k==='line'?`<div class="obj" data-o="${i}"><div><label>Power line</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name / voltage"></div><div><label>Limit of approach (ft)</label><input data-of="lad" inputmode="decimal" value="${esc(o.lad||'')}"></div><div></div><div></div><button class="btn sm" data-odel="${i}">Remove</button></div>`
+ $('#selInfo').innerHTML=selText();
+ if(full)$('#objList').innerHTML=p.objs.map((o,i)=>o.k==='line'?`<div class="obj" data-o="${i}"><div><label>Power line</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name / voltage"></div><div><label>Limit of approach (ft)</label><input data-of="lad" inputmode="decimal" value="${esc(o.lad||'')}"></div><div></div><div></div><button class="btn sm" data-odel="${i}">Remove</button></div>`
   :`<div class="obj" data-o="${i}"><div><label>Obstacle</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name"></div><div><label>Width (ft)</label><input data-of="w" inputmode="decimal" value="${esc(o.w)}"></div><div><label>Depth (ft)</label><input data-of="d" inputmode="decimal" value="${esc(o.d)}"></div><div><label>Height (ft)</label><input data-of="h" inputmode="decimal" value="${esc(o.h)}"></div><button class="btn sm" data-odel="${i}">Remove</button></div>`).join('');
 }
+function moveSel(dx,dy){const p=P(),s=selItem,st=stepMul;if(!s)return;
+ if(s==='P'||s==='S'){const ka=s==='P'?'pa':'sa',kr=s==='P'?'r0':'r1';p[ka]=((p[ka]+dx*st*2)%360+360)%360;const nr=Math.max(0,rr(num(p[kr])+dy*st));p[kr]=String(nr)}
+ else if(s[0]==='o'){const o=p.objs[+s.slice(1)];if(!o)return;o.x=rr(o.x+dx*st);o.y=rr(o.y-dy*st)}
+ else if(s[0]==='l'){const o=p.objs[+s.slice(1,-1)];if(!o)return;if(s.endsWith('a')){o.x1=rr(o.x1+dx*st);o.y1=rr(o.y1-dy*st)}else{o.x2=rr(o.x2+dx*st);o.y2=rr(o.y2-dy*st)}}
+ $('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';plan();save()}
+function selItems(){const p=P(),a=['P','S'];p.objs.forEach((o,i)=>o.k==='line'?a.push('l'+i+'a','l'+i+'b'):a.push('o'+i));return a}
 function planPt(e){const sv=$('#plan'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())}
 function planEvents(){
- const sv=$('#plan');
- sv.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-d]');if(!t)return;const q=planPt(e),d=t.dataset.d,p=P();
-  drag={d,ox:0,oy:0};if(d[0]==='o'){const o=p.objs[+d.slice(1)];drag.ox=q.x-o.x;drag.oy=q.y-o.y}
-  sv.setPointerCapture(e.pointerId);e.preventDefault()});
- sv.addEventListener('pointermove',e=>{if(!drag)return;const q=planPt(e),p=P(),k=PC(),d=drag.d,r1=v=>Math.round(v*2)/2;
-  if(d==='P'||d==='S'){const r=r1(Math.hypot(q.x,q.y)),a=Math.round(brg(q.x,q.y));if(d==='P'){p.pa=a;k.r0=String(r)}else{p.sa=a;k.r1=String(r)}autoAng(k)}
-  else if(d[0]==='o'){const o=p.objs[+d.slice(1)];o.x=r1(q.x-drag.ox);o.y=r1(q.y-drag.oy)}
-  else if(d[0]==='l'){const o=p.objs[+d.slice(1,-1)];if(d.endsWith('a')){o.x1=r1(q.x);o.y1=r1(q.y)}else{o.x2=r1(q.x);o.y2=r1(q.y)}}
-  drawPlan();drawElev();});
- const end=()=>{if(!drag)return;drag=null;$$('#ct input').forEach(el=>{if(el!==document.activeElement)el.value=f.calcs[+el.dataset.ci][el.dataset.cf]||''});calc();plan();save()};
+ const sv=$('#plan'),box=$('#planBox');
+ sv.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-d]');if(!t)return;e.preventDefault();box.focus({preventScroll:true});
+  const p=P(),d=t.dataset.d;selItem=d;frozenVB=planVB();drawPlan();
+  const q=planPt(e);let o0;
+  if(d==='P'||d==='S'){const[x,y]=pol(num(d==='P'?p.r0:p.r1),d==='P'?p.pa:p.sa);o0={x,y}}
+  else if(d[0]==='o'){const o=p.objs[+d.slice(1)];o0={x:o.x,y:o.y}}
+  else{const o=p.objs[+d.slice(1,-1)];o0=d.endsWith('a')?{x:o.x1,y:o.y1}:{x:o.x2,y:o.y2}}
+  drag={d,qx:q.x,qy:q.y,o0,moved:false};sv.setPointerCapture(e.pointerId);$('#selInfo').innerHTML=selText()});
+ sv.addEventListener('pointermove',e=>{if(!drag)return;const q=planPt(e),p=P(),d=drag.d,k=$('#fine').checked?.5:1;
+  const dx=(q.x-drag.qx)*k,dy=(q.y-drag.qy)*k;if(!drag.moved&&Math.hypot(dx,dy)<frozenVB*.01)return;drag.moved=true;
+  const nx=drag.o0.x+dx,ny=drag.o0.y+dy;
+  if(d==='P'||d==='S'){const r=rr(Math.hypot(nx,ny)),a=Math.round(brg(nx,ny));if(d==='P'){p.pa=a;p.r0=String(r)}else{p.sa=a;p.r1=String(r)}}
+  else if(d[0]==='o'){const o=p.objs[+d.slice(1)];o.x=rr(nx);o.y=rr(ny)}
+  else{const o=p.objs[+d.slice(1,-1)];if(d.endsWith('a')){o.x1=rr(nx);o.y1=rr(ny)}else{o.x2=rr(nx);o.y2=rr(ny)}}
+  drawPlan();drawElev();$('#selInfo').innerHTML=selText()});
+ const end=()=>{if(!drag)return;drag=null;frozenVB=null;$('#pr0').value=P().r0||'';$('#pr1').value=P().r1||'';plan();save()};
  sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
- $('#addBtns').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=P(),t=b.dataset.add,k=PC(),R=Math.max(num(k.r0),num(k.r1),40);
-  if(t==='obj')p.objs.push({n:'Building',x:Math.round(R*.4),y:-Math.round(R*.7),w:'30',d:'20',h:'25'});
-  if(t==='line')p.objs.push({k:'line',n:'Power line',x1:-R,y1:-R*.9,x2:R,y2:-R*.9,lad:'20'});
-  if(t==='reset'){p.pa=20;p.sa=110}
-  plan();save()};
+ box.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const save0=stepMul;if(e.shiftKey)stepMul*=5;moveSel(...m);stepMul=save0});
+ let rep=null;const stop=()=>{clearInterval(rep);rep=null};
+ $('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-mv]');if(!b)return;e.preventDefault();
+  if(b.dataset.mv==='sel'){const a=selItems(),i=a.indexOf(selItem);selItem=a[(i+1)%a.length];plan();return}
+  const [x,y]=b.dataset.mv.split(',').map(Number);moveSel(x,y);let n=0;rep=setInterval(()=>{if(++n>3)moveSel(x,y)},120)});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>$('#pad').addEventListener(t,stop));
+ $('#stp').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;stepMul=+b.dataset.s;$$('#stp button').forEach(x=>x.classList.toggle('on',x===b))};
+ $('#addBtns').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=P(),t=b.dataset.add,R=Math.max(num(p.r0),num(p.r1),40);
+  if(t==='obj'){p.objs.push({n:'Building',x:Math.round(R*.4),y:-Math.round(R*.7),w:'30',d:'20',h:'25'});selItem='o'+(p.objs.length-1)}
+  if(t==='line'){p.objs.push({k:'line',n:'Power line',x1:-R,y1:-R*.9,x2:R,y2:-R*.9,lad:'20'});selItem='l'+(p.objs.length-1)+'a'}
+  if(t==='reset'){p.pa=20;p.sa=110;selItem='P'}
+  plan(true);save()};
  $('#elPos').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;elPos=b.dataset.p;$$('#elPos button').forEach(x=>x.classList.toggle('on',x===b));drawElev()};
- $('#pl_c').onchange=e=>{P().ci=+e.target.value;plan();save()};
- $('#objList').addEventListener('input',e=>{const r=e.target.closest('[data-o]');if(!r||!e.target.dataset.of)return;P().objs[+r.dataset.o][e.target.dataset.of]=e.target.value;drawPlan();drawElev();$('#pmsgs').innerHTML=planCheck().map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');save()});
- $('#objList').addEventListener('click',e=>{const b=e.target.closest('[data-odel]');if(!b)return;P().objs.splice(+b.dataset.odel,1);plan();save()});
+ const fld=(id,k)=>$(id).addEventListener('input',e=>{P()[k]=e.target.value;plan();save()});
+ fld('#pr0','r0');fld('#pr1','r1');fld('#pl_ph','pivH');fld('#pl_ts','tail');fld('#pl_cl','carL');fld('#pcbt','boom');
+ $('#plc0').onchange=e=>{const p=P();p.lib=e.target.value;const c=PCR();if(c&&!c.booms.includes(num(p.boom)))p.boom='';if(c&&!c.out.includes(p.out))p.out=c.out[0];p.jib='';plan(true);save()};
+ $('#pcb').onchange=e=>{const p=P();if(e.target.value==='__o'){p.boom='';$('#pcbt').classList.remove('hide');$('#pcbt').value='';$('#pcbt').focus()}else{p.boom=e.target.value;$('#pcbt').classList.add('hide')}plan();save()};
+ $('#pco').onchange=e=>{P().out=e.target.value;plan();save()};
+ $('#pcj').onchange=e=>{P().jib=e.target.value;plan();save()};
+ $('#pl_c').onchange=e=>{P().ci=+e.target.value;save()};
+ $('#pPull').onclick=()=>{const p=P(),k=f.calcs[p.ci]||{};Object.assign(p,{lib:f.crane?.lib||'',boom:k.boom||'',r0:k.r0||'',r1:k.r1||'',out:f.crane?.out||'',jib:/^e/.test(f.crane?.jib||'')?f.crane.jib:''});plan(true);save()};
+ $('#pPush').onclick=()=>{const p=P(),k=f.calcs[p.ci];if(!k)return;k.r0=p.r0;k.r1=p.r1;if(p.boom)k.boom=p.boom;k.angAuto=0;k.ang='';autoAng(k);table();save();$('#pPush').textContent='Sent ✓';setTimeout(()=>$('#pPush').textContent='Send radii to calc',1500)};
+ $('#objList').addEventListener('input',e=>{const r=e.target.closest('[data-o]');if(!r||!e.target.dataset.of)return;P().objs[+r.dataset.o][e.target.dataset.of]=e.target.value;plan();save()});
+ $('#objList').addEventListener('click',e=>{const b=e.target.closest('[data-odel]');if(!b)return;P().objs.splice(+b.dataset.odel,1);selItem='P';plan(true);save()});
 }
-
-const tabs=[['job','Job info'],['crane','Crane & lift calc'],['plan','Site plan'],['haz','Tasks & hazards'],['chk','Checklist'],['sign','Sign-off']];
+const tabs=[['job','Job info'],['crane','Crane & lift calc'],['haz','Tasks & hazards'],['chk','Checklist'],['sign','Sign-off']];
 $('#tabs').innerHTML=tabs.map(([k,t])=>`<button role="tab" data-t="${k}">${t}</button>`).join('');
-function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));if(k==='plan')plan();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));if(k==='sign')crew()}
+function show(k){$$('.tab').forEach(s=>s.classList.toggle('hide',s.dataset.tab!==k));$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));if(k==='sign')crew()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 
 document.addEventListener('input',e=>{const el=e.target;
@@ -574,11 +675,18 @@ $('#saveNow').onclick=()=>{const a=ls.get('flra-saved',[]).filter(s=>s.id!==f.id
 $('#svList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=ls.get('flra-saved',[]);
  if(b.dataset.o!==undefined){f=fix(JSON.parse(JSON.stringify(a[+b.dataset.o])));save();fields();$('#saved').classList.add('hide')}
  if(b.dataset.x!==undefined)confirmIt('Delete saved FLRA?','This can\'t be undone.',()=>{a.splice(+b.dataset.x,1);ls.set('flra-saved',a);svList();open('#saved')})};
-$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today(),time:new Date().toTimeString().slice(0,5)},crane:{},calcs:[{}],tasks:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job')});
+$('#bNew').onclick=()=>confirmIt('Start a new FLRA?','Save this one first if you need it. The form will be cleared.',()=>{f={id:Date.now(),job:{date:today(),time:new Date().toTimeString().slice(0,5)},crane:{},calcs:[{}],tasks:[],checks:{},crew:[{n:'',r:'Operator',s:''}],sign:{}};save();fields();show('job');go('form')});
 $('#bPrint').onclick=()=>{$$('.tab').forEach(s=>s.classList.remove('hide'));try{window.print()}catch(e){}};
 addEventListener('afterprint',()=>show($('#tabs [aria-selected=true]')?.dataset.t||'job'));
 
 brand();fields();planEvents();show('job');
+function go(v){const pl=v==='planner';$('#planPage').classList.toggle('hide',!pl);$('#form').classList.toggle('hide',pl);$('nav.tabs').classList.toggle('hide',pl);
+ $$('#drawer [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===v));if(pl)plan(true);try{history.replaceState(null,'',pl?'#planner':location.pathname)}catch(e){}window.scrollTo(0,0)}
+const drw=o=>{$('#drawer').classList.toggle('hide',!o);$('#burger').setAttribute('aria-expanded',o)};
+$('#burger').onclick=()=>drw(true);
+$('#drawer').onclick=e=>{const b=e.target.closest('[data-go],[data-act],[data-x]');if(!b)return;drw(false);if(b.dataset.go)go(b.dataset.go);if(b.dataset.act){if(b.dataset.act==='bPrint')go('form');$('#'+b.dataset.act).click()}};
+addEventListener('keydown',e=>{if(e.key==='Escape')drw(false)});
+if(location.hash==='#planner')go('planner');
 }
 </script>
 </body>
