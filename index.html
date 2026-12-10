@@ -273,7 +273,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="ptl">Telescoping (%)</label><select id="ptl"></select></div>
   <div><label for="pld">Total load weight (lb)</label><input id="pld" inputmode="decimal" placeholder="From lift calc"></div>
   <div><label for="pcj">Jib</label><select id="pcj"></select></div>
-  <div id="bangW" class="hide"><label for="pba">Main boom angle</label><select id="pba"></select><p class="note" style="margin:2px 0 0">Charted at 82°, 75° and 68° (82° is the max). Drag the boom tip for angles in between (the lower chart is used) and the jib tip to luff the jib — it stops when it's in line with the boom.</p></div>
+  <div id="bangW" class="hide"><label for="pba">Main boom angle</label><select id="pba"></select><p class="note" style="margin:2px 0 0">Charted at 82°, 75° and 68° (82° is the max). Drag the boom tip for angles in between — capacity comes from the next lowest charted boom angle and the jib tip to luff the jib — it stops when it's in line with the boom.</p></div>
   <div id="joffW" class="hide"><label for="pjo">Jib offset / luffing (°)</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-jo="-0.5" aria-label="Jib down">−</button><input id="pjo" inputmode="decimal" style="text-align:center"><button class="btn sm" data-jo="0.5" aria-label="Jib up">+</button></div><input id="pjos" type="range" min="0" max="60" step="0.5" style="min-height:30px;padding:0;margin-top:6px" aria-label="Jib offset slider"><p class="note" style="margin:2px 0 0">Radius is measured to the jib tip. Capacity comes from the jib charts for that offset; between charted offsets the lower one is used.</p></div>
   <div><label for="pr0">Pick radius (ft)</label><input id="pr0" inputmode="decimal"></div>
   <div><label for="pr1">Set radius (ft)</label><input id="pr1" inputmode="decimal"></div>
@@ -499,9 +499,9 @@ let JC=null,JCload=null;
 function loadJC(){if(JC||JCload)return;JCload=fetch('jc6.json').then(r=>r.json()).then(j=>{JC=j;if(!$('#planPage').classList.contains('hide'))plan(true)}).catch(()=>{JCload=null})}
 const _norm={};
 /* jib charts collapsed to the chosen offset: between chart offsets use the lower of the two */
-function jibTab(T,off){const k=JSON.stringify([Object.keys(T).length,off,Object.keys(T)[0]]);const out={};
+function jibTab(T,off,floor){const k=JSON.stringify([Object.keys(T).length,off,Object.keys(T)[0]]);const out={};
  Object.entries(T).forEach(([b,[rs,rows]])=>{const offs=[...new Set(rows.map(r=>r[1]))].sort((x,y)=>x-y);
-  const lo=offs.filter(o=>o<=off+1e-9).pop(),hi=offs.find(o=>o>=off-1e-9);if(lo==null||hi==null)return;
+  const lo=offs.filter(o=>o<=off+1e-9).pop(),hi=floor?lo:offs.find(o=>o>=off-1e-9);if(lo==null||hi==null)return;
   const tel=[...new Set(rows.map(r=>r[0]))],res=[];
   tel.forEach(t=>{const A=rows.find(r=>r[0]===t&&r[1]===lo),B=rows.find(r=>r[0]===t&&r[1]===hi);if(!A||!B)return;res.push([t,A[2].map((v,i)=>v&&B[2][i]?Math.min(v,B[2][i]):0)])});
   if(res.length)out[b]=[rs,res]});return out}
@@ -511,12 +511,14 @@ function chartCfg(){const p=P(),c=PCR();if(!c||!LC[c.id])return null;const cw=nu
  const wd=ws.filter(x=>x<=w+0.99).sort((a,b)=>b-a)[0];if(p.cwt===''||p.cwt==null||wd==null)return null;
  const key=cw+'|'+wd;if(!src[key])return null;
  if(!J)return {tab:src[key],cw,wd};
- const nk=J.key+'|'+key+'|'+J.ca;if(!_norm[nk])_norm[nk]=jibTab(src[key],J.ca);return {tab:_norm[nk],cw,wd,J}}
+ const fl=J.t==='L',nk=J.key+'|'+key+'|'+J.ca+(fl?'f':'');if(!_norm[nk])_norm[nk]=jibTab(src[key],J.ca,fl);return {tab:_norm[nk],cw,wd,J}}
 function chartBooms(){const c=chartCfg();return c?Object.keys(c.tab).map(Number).sort((a,b)=>a-b):[]}
 /* capacity at radius r for one boom column; between chart radii take the lower of the two rows */
 function colCap(col,r,tele){const [rs,vs]=col;const rows=tele?vs.filter(v=>v[0]===tele):vs;if(!rows.length)return null;
  const cap=i=>Math.min(...rows.map(v=>v[1][i]||0));
  let lo=-1,hi=-1;rs.forEach((x,i)=>{if(x<=r&&cap(i)>0)lo=i;if(hi<0&&x>=r&&cap(i)>0)hi=i});
+ /* luffing jib between charted boom angles: a steeper boom puts the hook inside the lower chart's first radius — use that first row */
+ if(lo<0&&hi>=0&&JIB()?.t==='L')lo=hi;
  if(lo<0||hi<0)return null;const a=cap(lo),b=cap(hi);return a<=b?{v:a,r:rs[lo],rows:[rs[lo],rs[hi]]}:{v:b,r:rs[hi],rows:[rs[lo],rs[hi]]}}
 /* best telescoping mode: the one with the highest capacity at the governing (worst) of pick and set */
 function bestTele(col){const p=P(),rr0=[num(p.r0),num(p.r1)].filter(Boolean);if(!col)return '';let best='',bv=-1;
@@ -697,7 +699,7 @@ function liveBar(){const el=$('#live');if(!el)return;const p=P(),crit=num(co.cri
   ['Clearance',isFinite(cl)?(cl<0?'INSIDE':fi(Math.max(cl,0))):'–',isFinite(cl)?(cl<2?'bd':cl<10?'wn':'ok'):''],
   ...(isFinite(pl)?[['Power line',fi(pl)+' / '+lad+"'",pl<lad?'bd':'ok']]:[])];
  el.innerHTML=it.map(([a,b,c])=>`<div class="${c}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}
-function setBangOpt(){const v=num(P().bang)||82,std=[82,75,68];$('#pba').innerHTML=(std.includes(v)?'':`<option value="${v}">${v}° (between charts — lower used)</option>`)+std.map(x=>`<option value="${x}">${x}°</option>`).join('');$('#pba').value=String(v)}
+function setBangOpt(){const v=num(P().bang)||82,std=[82,75,68];$('#pba').innerHTML=(std.includes(v)?'':`<option value="${v}">${v}° (uses ${std.find(x=>x<=v)||68}° chart)</option>`)+std.map(x=>`<option value="${x}">${x}°</option>`).join('');$('#pba').value=String(v)}
 function selText(){const p=P(),s=selItem;if(s==='P'||s==='S'){const pk=s==='P';return `<span>Selected</span><b>${pk?'Pick':'Set'} — ${num(pk?p.r0:p.r1).toFixed(1)} ft at ${Math.round(pk?p.pa:p.sa)}°</b>`}
  if(s&&s[0]==='o'){const o=p.objs[+s.slice(1)];return o?`<span>Selected</span><b>${esc(o.n||'Obstacle')} — ${o.x} E, ${-o.y} N</b>`:''}
  if(s&&s[0]==='l'){const o=p.objs[+s.slice(1,-1)];return o?`<span>Selected</span><b>${esc(o.n||'Power line')} end ${s.endsWith('a')?'1':'2'}</b>`:''}
