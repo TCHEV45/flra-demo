@@ -266,6 +266,8 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="pl_cl">Carrier length (ft)</label><input id="pl_cl" inputmode="decimal"></div>
   <div><label for="pl_c">Link to FLRA lift calc</label><select id="pl_c"></select><div class="seg2" style="margin:6px 0 0"><button id="pPull">Pull from calc</button><button id="pPush">Send radii to calc</button></div></div>
 </div>
+<style>.cbr{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0}.cbr span{font-weight:700;font-size:14px}.cbr .seg2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:320px}.cbr .seg2 button{padding:4px 0;min-height:40px}#combo{border:2px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px;background:var(--paper)}#combo:empty{display:none}</style>
+<div id="combo"></div>
 <div class="seg2" id="addBtns"><button data-add="obj">+ Building / obstacle</button><button data-add="line">+ Power line</button><button data-add="reset">Reset pick &amp; set</button></div>
 <div class="pv">
   <div><div class="svgbox" id="planBox" tabindex="0" aria-label="Plan view. Tap an item to select it, drag to move, arrow keys for fine moves."><span class="cap">Plan view — tap to select, drag or use arrows</span><svg id="plan" viewBox="0 0 100 100"></svg></div></div>
@@ -283,7 +285,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
 <div id="pmsgs"></div>
 <style>.lct{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px}.lct div{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}.lct span{color:var(--mut);font-size:13px}.lct .hit{background:var(--brand);color:#fff;border-color:var(--brand)}.lct .hit span{color:#fff}</style>
 <h3 class="sub" style="margin-top:14px">Load chart — main boom</h3><div id="chartBox"></div>
-<p class="note">Scoping charts (any section marked "−") are left out. Between chart radii the lower capacity of the two rows is used; between chart boom lengths, the lower of the two columns. Highlighted rows are the ones used for pick and set.</p>
+<p class="note">Scoping charts (any section marked "−") are left out. Between chart radii the lower capacity of the two rows is used; between chart boom lengths, the lower of the two columns. With telescoping on auto, the mode with the best capacity at the worst of pick and set is used. Highlighted rows are the ones used for pick and set.</p>
 <div id="objList"></div>
 <p class="note">Schematic only: straight boom from the centre of rotation, no boom deflection or pivot offset. Confirm on the LMI, the load chart and a site walk.</p>
 </section>
@@ -490,19 +492,34 @@ function colCap(col,r,tele){const [rs,vs]=col;const rows=tele?vs.filter(v=>v[0]=
  const cap=i=>Math.min(...rows.map(v=>v[1][i]||0));
  let lo=-1,hi=-1;rs.forEach((x,i)=>{if(x<=r&&cap(i)>0)lo=i;if(hi<0&&x>=r&&cap(i)>0)hi=i});
  if(lo<0||hi<0)return null;const a=cap(lo),b=cap(hi);return a<=b?{v:a,r:rs[lo],rows:[rs[lo],rs[hi]]}:{v:b,r:rs[hi],rows:[rs[lo],rs[hi]]}}
+/* best telescoping mode: the one with the highest capacity at the governing (worst) of pick and set */
+function bestTele(col){const p=P(),rr0=[num(p.r0),num(p.r1)].filter(Boolean);if(!col)return '';let best='',bv=-1;
+ col[1].forEach(([k])=>{const v=rr0.length?Math.min(...rr0.map(r=>colCap(col,r,k)?.v||0)):Math.max(...col[1].find(x=>x[0]===k)[1]);if(v>bv){bv=v;best=k}});return best}
+function teleFor(col){const p=P();return p.tele&&col&&col[1].some(v=>v[0]===p.tele)?p.tele:bestTele(col)}
 function capAt(r){const c=chartCfg(),p=P();if(!c||!r||JIB())return null;const L=num(p.boom),bs=chartBooms();if(!L)return null;
- if(c.tab[L])return Object.assign(colCap(c.tab[L],r,p.tele)||{v:null},{b:L});
+ if(c.tab[L]){const t=teleFor(c.tab[L]);return Object.assign(colCap(c.tab[L],r,t)||{v:null},{b:L,t})}
  const lo=bs.filter(b=>b<L).pop(),hi=bs.find(b=>b>L);if(lo==null||hi==null)return null;
- const A=colCap(c.tab[lo],r),B=colCap(c.tab[hi],r);if(!A||!B)return {v:null,b:L};return (A.v<=B.v?Object.assign(A,{b:lo}):Object.assign(B,{b:hi}))}
+ const A=colCap(c.tab[lo],r,bestTele(c.tab[lo])),B=colCap(c.tab[hi],r,bestTele(c.tab[hi]));if(!A||!B)return {v:null,b:L};return (A.v<=B.v?Object.assign(A,{b:lo}):Object.assign(B,{b:hi}))}
+/* boom combination adjuster: section extensions -> charted boom length */
+function comboMap(){const c=chartCfg(),m={};if(!c)return m;Object.entries(c.tab).forEach(([b,col])=>col[1].forEach(([k])=>{(m[k]=m[k]||[]).push(+b)}));return m}
+function comboSteps(){const c=PCR(),set=[new Set(),new Set(),new Set(),new Set(),new Set()];if(!c||!LC[c.id])return set.map(()=>[]);
+ Object.values(LC[c.id]).forEach(t=>Object.values(t).forEach(col=>col[1].forEach(([k])=>k.split(' ').forEach((v,i)=>set[i].add(+v)))));return set.map(x=>[...x].sort((a,b)=>a-b))}
+let comboErr='';
+function comboUI(){const el=$('#combo');if(!el)return;const p=P(),c=chartCfg();
+ if(!c||JIB()){el.innerHTML='';return}
+ const col=c.tab[num(p.boom)],cur=(col?teleFor(col):(p.combo||'0 0 0 0 0')).split(' ').map(Number),st=comboSteps(),m=comboMap();
+ el.innerHTML=`<div class="sub" style="margin:0 0 8px">Boom combination — telescope sections (%)</div>`+st.map((vals,i)=>`<div class="cbr"><span>Section ${i+1}</span><div class="seg2" style="margin:0">${vals.map(v=>`<button data-sec="${i}" data-v="${v}" class="${cur[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')+
+  `<p class="note" style="margin:6px 0 0">${comboErr?'<b style="color:var(--bad)">'+esc(comboErr)+'</b>':col?`${num(p.boom)} ft boom · ${p.tele?'chosen combination':'best capacity combination'} · ${(m[cur.join(' ')]||[]).length?'charted':''}`:'Pick a section setting to set the boom.'}</p>`;
+}
 function chartPanel(){const p=P(),c=chartCfg(),el=$('#chartBox');if(!el)return;
  if(!PCR()){el.innerHTML='<p class="note">Pick a crane from the library to see its load chart.</p>';return}
  if(JIB()){el.innerHTML='<p class="pmsg bad">Erected jib: jib load charts aren\'t loaded in the demo yet, so no capacity is shown. Use the jib chart in the cab.</p>';return}
  if(!c){const p2=P();el.innerHTML=p2.cwt!==''&&p2.cwt!=null&&p2.out?'<p class="pmsg bad">No 360° main boom chart for this counterweight on this outrigger setup. Pick a different combination.</p>':'<p class="note">Pick counterweight and outrigger setup to load the chart.</p>';return}
  const L=num(p.boom),col=c.tab[L];
  if(!col){el.innerHTML=`<p class="note">${L?L+' ft isn\'t a chart boom length — capacity uses the lower of the two nearest chart columns.':'Pick a boom length.'}</p>`;return}
- const [rs,vs]=col,rows=p.tele?vs.filter(v=>v[0]===p.tele):vs,P0=capAt(num(p.r0)),P1=capAt(num(p.r1));
+ const tsel=teleFor(col),[rs,vs]=col,rows=vs.filter(v=>v[0]===tsel),P0=capAt(num(p.r0)),P1=capAt(num(p.r1));
  const used=new Set([P0?.r,P1?.r].filter(Boolean));
- el.innerHTML=`<p class="note" style="margin:0 0 6px">${L} ft boom · ${c.cw.toLocaleString()} lb CWT · 29' x ${c.wd}' outriggers · 360° · ${p.tele?'telescoping '+esc(p.tele.replace(/ /g,'-'))+' %':'lowest of '+rows.length+' telescoping modes'}</p><div class="lct">`+
+ el.innerHTML=`<p class="note" style="margin:0 0 6px">${L} ft boom · ${c.cw.toLocaleString()} lb CWT · 29' x ${c.wd}' outriggers · 360° · telescoping ${esc(tsel.replace(/ /g,' / '))} % ${p.tele?'(chosen)':'(best capacity of '+vs.length+' modes)'}</p><div class="lct">`+
   rs.map((r,i)=>{const v=Math.min(...rows.map(x=>x[1][i]||0));return v?`<div class="${used.has(r)?'hit':''}"><span>${r} ft</span><b>${v.toLocaleString()}</b></div>`:''}).join('')+'</div>';
 }
 
@@ -621,7 +638,7 @@ function planFields(){const p=P(),c=PCR();
  $('#pcb').classList.toggle('hide',!c);$('#pcb').innerHTML='<option value="">Pick boom length</option>'+bs.map(b=>`<option value="${b}">${b} ft</option>`).join('')+'<option value="__o">Other — type it in</option>';
  $('#pcb').value=inl?String(num(p.boom)):(p.boom?'__o':'');$('#pcbt').classList.toggle('hide',!!c&&$('#pcb').value!=='__o');$('#pcbt').value=p.boom||'';
  const cws=c?[[0,0]].concat(c.cwt):[];$('#pcw').innerHTML='<option value="">Pick counterweight</option>'+cws.map(([t,l])=>`<option value="${l}">${t?t+' t — ':'None — '}${l.toLocaleString()} lb</option>`).join('');$('#pcw').value=p.cwt??'';
- const cc=chartCfg(),col=cc&&cc.tab[num(p.boom)];$('#ptl').innerHTML='<option value="">Most conservative (lowest)</option>'+(col?col[1].map(([k])=>`<option value="${k}">${k.replace(/ /g,' / ')}</option>`).join(''):'');$('#ptl').value=col&&col[1].some(v=>v[0]===p.tele)?p.tele:'';if($('#ptl').value!==(p.tele||''))p.tele='';
+ const cc=chartCfg(),col=cc&&cc.tab[num(p.boom)];$('#ptl').innerHTML='<option value="">Best capacity (auto)</option>'+(col?col[1].map(([k])=>`<option value="${k}">${k.replace(/ /g,' / ')}</option>`).join(''):'');$('#ptl').value=col&&col[1].some(v=>v[0]===p.tele)?p.tele:'';if($('#ptl').value!==(p.tele||''))p.tele='';
  $('#pld').value=p.load||'';$('#dims').checked=p.dims!==false;
  const outs=c?c.out:OUT_DEF;$('#pco').innerHTML='<option></option>'+outs.concat(p.out&&!outs.includes(p.out)?[p.out]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#pco').value=p.out||'';
  $('#pcj').innerHTML='<option value="">No jib / stowed</option>'+(c?.jibErect||[]).map(([n],i)=>`<option value="e${i}">Erected — ${n} </option>`).join('');$('#pcj').value=/^e/.test(p.jib||'')?p.jib:'';
@@ -636,7 +653,7 @@ function plan(full){
  const C0=capAt(num(p.r0)),C1=capAt(num(p.r1)),ld=num(p.load),u=c=>c&&c.v&&ld?(ld/c.v*100):NaN,crit=num(co.crit)||75;
  const capTxt=c=>c?(c.v?fmtLb(c.v)+` @ ${c.r} ft`+(c.b!==num(p.boom)?` (${c.b} ft col)`:''):'Off chart'):'–';
  $('#ro').insertAdjacentHTML('beforeend',[['Chart cap — pick',capTxt(C0)],['Chart cap — set',capTxt(C1)],['% of chart — pick',isNaN(u(C0))?'–':u(C0).toFixed(1)+'%'],['% of chart — set',isNaN(u(C1))?'–':u(C1).toFixed(1)+'%']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join(''));
- chartPanel();
+ chartPanel();comboUI();
  const capMsgs=[];[[C0,'Pick'],[C1,'Set']].forEach(([c,n])=>{if(c&&c.v===null)capMsgs.push(['bad',`${n}: radius is off the chart for this boom — not a charted lift.`]);const x=u(c);if(!isNaN(x))capMsgs.push([x>100?'bad':x>=crit?'bad':'ok',`${n}: ${x.toFixed(1)}% of chart${x>100?' — OVER CAPACITY':x>=crit?' — critical lift':''}.`])});
  $('#pmsgs').innerHTML=capMsgs.concat(planCheck()).map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');
  $('#selInfo').innerHTML=selText();
@@ -687,7 +704,11 @@ function planEvents(){
  $('#pcb').onchange=e=>{const p=P();if(e.target.value==='__o'){p.boom='';$('#pcbt').classList.remove('hide');$('#pcbt').value='';$('#pcbt').focus()}else{p.boom=e.target.value;$('#pcbt').classList.add('hide')}p.tele='';plan(true);save()};
  $('#pco').onchange=e=>{P().out=e.target.value;plan(true);save()};
  $('#pcw').onchange=e=>{P().cwt=e.target.value;plan(true);save()};
- $('#ptl').onchange=e=>{P().tele=e.target.value;plan();save()};
+ $('#ptl').onchange=e=>{P().tele=e.target.value;comboErr='';plan(true);save()};
+ $('#combo').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;const p=P(),c=chartCfg();if(!c)return;
+  const col=c.tab[num(p.boom)],cur=(col?teleFor(col):(p.combo||'0 0 0 0 0')).split(' ');cur[+b.dataset.sec]=b.dataset.v;const k=cur.join(' '),bs=comboMap()[k];
+  if(bs&&bs.length){p.boom=String(bs[0]);p.tele=k;p.combo=k;comboErr=''}else{p.combo=k;comboErr=`${k.replace(/ /g,' / ')} isn't on a usable chart for this counterweight and outrigger setup (scoping or not listed).`}
+  plan(true);save()});
  $('#dims').onchange=e=>{P().dims=e.target.checked;plan();save()};
  $('#pld').addEventListener('input',e=>{P().load=e.target.value;plan();save()});
  $('#pcj').onchange=e=>{const p=P();p.jib=e.target.value;if(p.joff==null)p.joff='0';plan(true);save()};
