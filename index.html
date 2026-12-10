@@ -259,6 +259,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="ptl">Telescoping (%)</label><select id="ptl"></select></div>
   <div><label for="pld">Total load weight (lb)</label><input id="pld" inputmode="decimal" placeholder="From lift calc"></div>
   <div><label for="pcj">Jib</label><select id="pcj"></select></div>
+  <div id="bangW" class="hide"><label for="pba">Main boom angle (luffing jib charts)</label><select id="pba"><option>82</option><option>75</option><option>68</option></select><p class="note" style="margin:2px 0 0">The jib luffs to reach the radius. Drag the jib tip on the range diagram.</p></div>
   <div id="joffW" class="hide"><label for="pjo">Jib offset / luffing (°)</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-jo="-0.5" aria-label="Jib down">−</button><input id="pjo" inputmode="decimal" style="text-align:center"><button class="btn sm" data-jo="0.5" aria-label="Jib up">+</button></div><input id="pjos" type="range" min="0" max="60" step="0.5" style="min-height:30px;padding:0;margin-top:6px" aria-label="Jib offset slider"><p class="note" style="margin:2px 0 0">Radius is measured to the jib tip. Capacity comes from the jib charts for that offset; between charted offsets the lower one is used.</p></div>
   <div><label for="pr0">Pick radius (ft)</label><input id="pr0" inputmode="decimal"></div>
   <div><label for="pr1">Set radius (ft)</label><input id="pr1" inputmode="decimal"></div>
@@ -344,7 +345,7 @@ const CRANES=[{id:'ltm1250-6.1',name:'Liebherr LTM 1250-6.1',
  booms:[51,68,85,102,119,136,153,170,187,204,222,236],
  jibStow:[3043,2271,1830,1499,1301,1125,1014,904,816,750,706,662],
  geo:{front:40.83,rear:16.33,oFront:17.5,oRear:12.92,tail:18.33},
- jibs:[['N18','NZK 18 ft head'],['N40','NZK 40 ft folding jib'],['N63','NZK 63 ft folding jib'],['N72','NZK 72 ft folding jib'],['N86','NZK 86 ft folding jib'],['N95','NZK 95 ft folding jib'],['N118','NZK 118 ft folding jib'],['F46','F 46 ft fixed lattice jib'],['F69','F 69 ft fixed lattice jib'],['F92','F 92 ft fixed lattice jib'],['F115','F 115 ft fixed lattice jib'],['F138','F 138 ft fixed lattice jib']],
+ jibs:[['N18','NZK 18 ft head'],['N40','NZK 40 ft folding jib'],['N63','NZK 63 ft folding jib'],['N72','NZK 72 ft folding jib'],['N86','NZK 86 ft folding jib'],['N95','NZK 95 ft folding jib'],['N118','NZK 118 ft folding jib'],['F46','F 46 ft fixed lattice jib'],['F69','F 69 ft fixed lattice jib'],['F92','F 92 ft fixed lattice jib'],['F115','F 115 ft fixed lattice jib'],['F138','F 138 ft fixed lattice jib'],['L57','Luffing lattice jib 57 ft'],['L69','Luffing lattice jib 69 ft'],['L92','Luffing lattice jib 92 ft'],['L115','Luffing lattice jib 115 ft'],['L138','Luffing lattice jib 138 ft'],['L161','Luffing lattice jib 161 ft'],['L184','Luffing lattice jib 184 ft'],['L207','Luffing lattice jib 207 ft'],['L230','Luffing lattice jib 230 ft']],
  jibErect:[['K-40 ft',[9041,12789,12789,12789,12789,8379,8379,7718,7277,7056,7056,5954]],['K-63 ft',[10364,16758,10584,16758,16758,10143,10143,9261,8600,8159,8159,8159]],['K-72 ft',[10805,17861,17861,17861,17861,10584,10584,9702,9041,8600,8600,8379]],['K-86 ft',[14112,24476,24476,24476,24476,13671,13671,12348,11246,10805,10805,10584]],['K-95 ft',[14774,25799,25799,25799,25799,14333,14333,12789,11687,11025,11025,10805]],['K-118 ft',[19184,35280,35280,35280,35280,18522,18522,16317,14774,13892,13892,13451]]]}];
 const OUT_DEF=['Fully extended','Mid extension','Retracted','On rubber'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -501,7 +502,7 @@ function chartCfg(){const p=P(),c=PCR();if(!c||!LC[c.id])return null;const cw=nu
  const wd=ws.filter(x=>x<=w+0.99).sort((a,b)=>b-a)[0];if(p.cwt===''||p.cwt==null||wd==null)return null;
  const key=cw+'|'+wd;if(!src[key])return null;
  if(!J)return {tab:src[key],cw,wd};
- const nk=J.key+'|'+key+'|'+J.off;if(!_norm[nk])_norm[nk]=jibTab(src[key],J.off);return {tab:_norm[nk],cw,wd,J}}
+ const nk=J.key+'|'+key+'|'+J.ca;if(!_norm[nk])_norm[nk]=jibTab(src[key],J.ca);return {tab:_norm[nk],cw,wd,J}}
 function chartBooms(){const c=chartCfg();return c?Object.keys(c.tab).map(Number).sort((a,b)=>a-b):[]}
 /* capacity at radius r for one boom column; between chart radii take the lower of the two rows */
 function colCap(col,r,tele){const [rs,vs]=col;const rows=tele?vs.filter(v=>v[0]===tele):vs;if(!rows.length)return null;
@@ -522,13 +523,15 @@ function comboSteps(){const c=PCR(),set=[new Set(),new Set(),new Set(),new Set()
  Object.values(LC[c.id]).forEach(t=>Object.values(t).forEach(col=>col[1].forEach(([k])=>k.split(' ').forEach((v,i)=>set[i].add(+v)))));return set.map(x=>[...x].sort((a,b)=>a-b))}
 let comboErr='';
 /* auto: best boom length + combination for the furthest radius (pick or set), preferring ones that clear obstacles */
-function autoPick(){const p=P(),c=chartCfg();if(!c)return;const rf=Math.max(num(p.r0),num(p.r1));if(!rf)return;
- const cands=[];Object.entries(c.tab).forEach(([b,col])=>col[1].forEach(([k])=>{const x=colCap(col,rf,k);if(x&&x.v)cands.push({b:+b,k,v:x.v})}));
+function autoPick(){const p=P(),c0=chartCfg();if(!c0)return;const rf=Math.max(num(p.r0),num(p.r1));if(!rf)return;
+ const J=JIB(),angs=J&&J.t==='L'?[82,75,68]:[null],bang0=p.bang,cands=[];
+ angs.forEach(ag=>{if(ag!=null)p.bang=String(ag);const c=chartCfg();if(!c)return;Object.entries(c.tab).forEach(([b,col])=>col[1].forEach(([k])=>{const x=colCap(col,rf,k);if(x&&x.v){const rn=Math.min(num(p.r0)||rf,num(p.r1)||rf),y=colCap(col,rn,k);cands.push({b:+b,k,v:x.v,ag,both:!!(y&&y.v)})}}))});
+ p.bang=bang0;
  if(!cands.length){p.autoMsg='No usable chart reaches '+rf+' ft with this counterweight and outrigger setup.';return}
- cands.sort((x,y)=>y.v-x.v||x.b-y.b);const keep=[p.boom,p.tele];let pick=null;
- for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(!p.objs.some(o=>o.k!=='line'&&obsClear(o).boom<10)){pick=x;break}}
+ cands.sort((x,y)=>(y.both-x.both)||y.v-x.v||x.b-y.b);const keep=[p.boom,p.tele];let pick=null;
+ for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(x.ag!=null)p.bang=String(x.ag);if(geom(rf)&&!p.objs.some(o=>o.k!=='line'&&obsClear(o).boom<10)){pick=x;break}}
  if(!pick){pick=cands[0];p.autoMsg='No combination clears every obstacle by 10 ft — showing the highest capacity.'}else p.autoMsg='';
- p.boom=String(pick.b);p.tele=pick.k;p.combo=pick.k;
+ p.boom=String(pick.b);p.tele=pick.k;p.combo=pick.k;if(pick.ag!=null)p.bang=String(pick.ag);
  if(keep[0]!==p.boom||keep[1]!==p.tele)comboErr='';}
 function comboUI(){const el=$('#combo');if(!el)return;const p=P(),c=chartCfg();
  if(!c){el.innerHTML='';return}
@@ -546,7 +549,7 @@ function chartPanel(){const p=P(),c=chartCfg(),el=$('#chartBox');if(!el)return;
  if(!col){el.innerHTML=`<p class="note">${L?L+' ft isn\'t a chart boom length — capacity uses the lower of the two nearest chart columns.':'Pick a boom length.'}</p>`;return}
  const tsel=teleFor(col),[rs,vs]=col,rows=vs.filter(v=>v[0]===tsel),P0=capAt(num(p.r0)),P1=capAt(num(p.r1));
  const used=new Set([P0?.r,P1?.r].filter(Boolean));
- el.innerHTML=`<p class="note" style="margin:0 0 6px">${L} ft boom${c.J?' + '+esc(c.J.n)+' at '+c.J.off+'°':''} · ${c.cw.toLocaleString()} lb CWT · 29' x ${c.wd}' outriggers · 360° · telescoping ${esc(tsel.replace(/ /g,' / '))} % ${p.tele?'(chosen)':'(best capacity of '+vs.length+' modes)'}</p><div class="lct">`+
+ el.innerHTML=`<p class="note" style="margin:0 0 6px">${L} ft boom${c.J?' + '+esc(c.J.n)+(c.J.t==='L'?' · boom at '+c.J.bang+'°':' at '+c.J.off+'°'):''} · ${c.cw.toLocaleString()} lb CWT · 29' x ${c.wd}' outriggers · 360° · telescoping ${esc(tsel.replace(/ /g,' / '))} % ${p.tele?'(chosen)':'(best capacity of '+vs.length+' modes)'}</p><div class="lct">`+
   rs.map((r,i)=>{const v=Math.min(...rows.map(x=>x[1][i]||0));return v?`<div class="${used.has(r)?'hit':''}"><span>${r} ft</span><b>${v.toLocaleString()}</b></div>`:''}).join('')+'</div>';
 }
 
@@ -565,13 +568,15 @@ function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=
 const rr=v=>Math.round(v*2)/2;
 
 const JIB=()=>{const p=P(),c=PCR();if(!c||!c.jibs)return null;if(/^e\d+$/.test(p.jib||'')){const e=c.jibErect[+p.jib.slice(1)];p.jib=e?'N'+num(e[0]):''}
- const j=c.jibs.find(x=>x[0]===p.jib);if(!j)return null;return {key:j[0],n:j[1],t:j[0][0],l:num(j[0].slice(1)),off:num(p.joff)}};
+ const j=c.jibs.find(x=>x[0]===p.jib);if(!j)return null;const t=j[0][0];if(t==='L'&&!p.bang)p.bang='82';return {key:j[0],n:j[1],t,l:num(j[0].slice(1)),off:num(p.joff),bang:num(p.bang),ca:t==='L'?num(p.bang):num(p.joff)}};
 /* hook radius r -> boom angle; with an erected jib the hook hangs off the jib tip */
 function geom(r){const p=P(),L=num(p.boom),ph=num(p.pivH),J=JIB();if(!L||!r)return null;
+ if(J&&J.t==='L'){const a=J.bang*Math.PI/180,bx=L*Math.cos(a),by=ph+L*Math.sin(a),c=(r-bx)/J.l;if(c<0||c>1)return null;const j=Math.acos(c);
+  return {a,bx,by,jx:bx+J.l*Math.cos(j),jy:by+J.l*Math.sin(j),J,joff:(a-j)*180/Math.PI,jang:j*180/Math.PI}}
  const off=J?J.off*Math.PI/180:0,jl=J?J.l:0,R=a=>L*Math.cos(a)+jl*Math.cos(a-off);
  let lo=0.5*Math.PI/180,hi=89.5*Math.PI/180;if(r>R(lo)||r<R(hi))return null;
  for(let i=0;i<60;i++){const m=(lo+hi)/2;if(R(m)>r)lo=m;else hi=m}
- const a=(lo+hi)/2,bx=L*Math.cos(a),by=ph+L*Math.sin(a);return {a,bx,by,jx:bx+jl*Math.cos(a-off),jy:by+jl*Math.sin(a-off),J}}
+ const a=(lo+hi)/2,bx=L*Math.cos(a),by=ph+L*Math.sin(a);return {a,bx,by,jx:bx+jl*Math.cos(a-off),jy:by+jl*Math.sin(a-off),J,joff:J?J.off:0,jang:(a-off)*180/Math.PI}}
 /* height of the boom/jib line above ground at distance x from centre */
 function hAt(g,x){const ph=num(P().pivH);if(x<=g.bx+0.05)return ph+(g.by-ph)*x/g.bx;if(g.J&&x<=Math.max(g.jx,g.bx))return g.by+(g.jy-g.by)*(x-g.bx)/((g.jx-g.bx)||1);return NaN}
 
@@ -597,7 +602,7 @@ function planCheck(){
  return out;
 }
 function fitPlan(){const R=planVB();return [-R,-R,2*R,2*R]}
-function fitElev(){const p=P(),L=num(p.boom)||60,ph=num(p.pivH),JJ=JIB(),r=Math.max(num(p.r0),num(p.r1));const W=Math.max(L+(JJ?JJ.l:0)*.9,r,40)*1.15,H=(L+ph+(JJ?JJ.l*.9:0))*1.15,S=Math.max(W,H,40);return [-S*.1,-S*.95,S,S]}
+function fitElev(){const p=P(),L=num(p.boom)||60,ph=num(p.pivH),JJ=JIB(),r=Math.max(num(p.r0),num(p.r1));const W=Math.max(L+(JJ?JJ.l:0)*.9,r,40)*1.15,H=(L+ph+(JJ?JJ.l:0))*1.25,S=Math.max(W,H,40);return [-S*.1,-S*.94,S,S]}
 function planVB(){const p=P(),r0=num(p.r0),r1=num(p.r1);
  const ext=Math.max(r0,r1,num(p.tail),40,...p.objs.map(o=>o.k==='line'?Math.max(Math.hypot(o.x1,o.y1),Math.hypot(o.x2,o.y2)):Math.hypot(o.x,o.y)+num(o.w)))*1.2;return Math.ceil(ext/10)*10}
 
@@ -648,10 +653,10 @@ function drawElev(){
  let ang='–',tip='–',jinfo=null;const G=r?geom(r):null,handles=[];
  if(G){const a=G.a,th=G.by,hx=G.J?G.jx:G.bx,hy=G.J?G.jy:G.by;ang=(a*180/Math.PI).toFixed(1)+'°';tip=hy.toFixed(1)+' ft';
   g.push(`<line x1="0" y1="${-ph}" x2="${G.bx}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/>`);handles.push(`<circle data-e="b" cx="${G.bx}" cy="${-th}" r="${s*6}" fill="transparent" style="cursor:grab"/><circle cx="${G.bx}" cy="${-th}" r="${s*3}" fill="var(--brand)" stroke="#fff" stroke-width="${s*.8}" pointer-events="none"/>`);if(G.J)handles.push(`<circle data-e="j" cx="${G.jx}" cy="${-G.jy}" r="${s*6}" fill="transparent" style="cursor:grab"/><circle cx="${G.jx}" cy="${-G.jy}" r="${s*3}" fill="var(--warn)" stroke="#fff" stroke-width="${s*.8}" pointer-events="none"/>`);
-  if(G.J){const ja=(a*180/Math.PI-G.J.off).toFixed(1);jinfo={off:G.J.off,ja,bt:th.toFixed(1)};
+  if(G.J){const ja=G.jang.toFixed(1);jinfo={off:G.joff,ja,bt:th.toFixed(1)};
    g.push(`<line x1="${G.bx}" y1="${-th}" x2="${G.jx}" y2="${-G.jy}" stroke="var(--warn)" stroke-width="${s*1.5}" stroke-linecap="round"/><circle cx="${G.bx}" cy="${-th}" r="${s*1}" fill="currentColor"/>
    <line x1="${G.bx}" y1="${-th}" x2="${G.bx+s*14*Math.cos(a)}" y2="${-th-s*14*Math.sin(a)}" stroke="currentColor" stroke-width="${s*.4}" stroke-dasharray="${s} ${s}"/>
-   <text x="${G.jx}" y="${-G.jy-s*2.5}" font-size="${s*3.6}" text-anchor="end" fill="currentColor" font-weight="700">${esc(G.J.n)} jib · ${G.J.off}° offset</text>`)}
+   <text x="${G.jx}" y="${-G.jy-s*2.5}" font-size="${s*3.6}" text-anchor="end" fill="currentColor" font-weight="700">${esc(G.J.n)} · ${G.J.t==='L'?'jib at '+G.jang.toFixed(1)+'°':G.joff+'° offset'}</text>`)}
   g.push(`<line x1="${hx}" y1="${-hy}" x2="${hx}" y2="${-Math.max(hy*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${hx-2}" y="${-Math.max(hy*.12,3)}" width="4" height="${Math.max(hy*.12,3)}" fill="var(--warn)"/>
   <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(a)} ${-ph-s*12*Math.sin(a)}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
   <line x1="0" y1="${s*2.5}" x2="${hx}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${hx/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
@@ -683,8 +688,9 @@ function planFields(){const p=P(),c=PCR();
  $('#pld').value=p.load||'';$('#dims').checked=p.dims!==false;
  const outs=c?c.out:OUT_DEF;$('#pco').innerHTML='<option></option>'+outs.concat(p.out&&!outs.includes(p.out)?[p.out]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#pco').value=p.out||'';
  JIB();$('#pcj').innerHTML='<option value="">Main boom (no jib / stowed)</option>'+(c?.jibs||[]).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');$('#pcj').value=(c?.jibs||[]).some(x=>x[0]===p.jib)?p.jib:'';
- {const J=JIB();if(J){loadJC();const F=J.t==='F';$('#pjos').max=F?40:45;$('#pjos').step=F?20:0.5;$('#joffW label').textContent=F?'Jib offset (°) — 0, 20 or 40':'Jib luffing / offset (°) — charted 0, 20, 45'}}
- $('#joffW').classList.toggle('hide',!JIB());$('#pjo').value=p.joff||'0';$('#pjos').value=num(p.joff);
+ {const J0=JIB();$('#bangW').classList.toggle('hide',!(J0&&J0.t==='L'));if(J0&&J0.t==='L'){$('#pba').value=String(J0.bang)}}
+ {const J=JIB();if(J&&J.t!=='L'){loadJC();const F=J.t==='F';$('#pjos').max=F?40:45;$('#pjos').step=F?20:0.5;$('#joffW label').textContent=F?'Jib offset (°) — 0, 20 or 40':'Jib luffing / offset (°) — charted 0, 20, 45'}}
+ $('#joffW').classList.toggle('hide',!JIB()||JIB().t==='L');if(JIB())loadJC();$('#pjo').value=p.joff||'0';$('#pjos').value=num(p.joff);
  $('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';$('#pl_ph').value=p.pivH;$('#pl_ts').value=p.tail||'';$('#pl_cl').value=p.carL;
  $('#pl_c').innerHTML=f.calcs.map((_,i)=>`<option value="${i}">Calculation #${i+1}</option>`).join('');$('#pl_c').value=String(Math.min(p.ci,f.calcs.length-1));
 }
@@ -753,11 +759,15 @@ function planEvents(){
   ed={h:t.dataset.e,kr,a0:G.a};el.setPointerCapture(e.pointerId)});
  el.addEventListener('pointermove',e=>{if(!ed)return;const p=P(),q=ePt(e),L=num(p.boom),ph=num(p.pivH),J=JIB(),D=Math.PI/180;
   let a=ed.a0,off=J?J.off:0;
+  if(J&&J.t==='L'){const G0=geom(num(p[ed.kr]))||{jang:45};let ang=J.bang*D,j=(ed.j0??G0.jang)*D;if(ed.j0==null)ed.j0=G0.jang;
+   if(ed.h==='b'){const raw=Math.atan2(q.z-ph,Math.max(q.x,.1))/D,sn=[68,75,82].reduce((x,y)=>Math.abs(y-raw)<Math.abs(x-raw)?y:x);p.bang=String(sn);ang=sn*D;p.auto=false}
+   else{const bx=L*Math.cos(ang),bz=ph+L*Math.sin(ang);j=Math.max(1*D,Math.min(88*D,Math.atan2(q.z-bz,q.x-bx)));ed.j0=j/D}
+   const r=L*Math.cos(ang)+J.l*Math.cos(j);p[ed.kr]=String(Math.max(0.5,Math.round(r*2)/2));drawElev();drawPlan();$('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';return}
   if(ed.h==='b')a=Math.max(.5*D,Math.min(89.5*D,Math.atan2(q.z-ph,Math.max(q.x,.1))));
   else if(J){const bx=L*Math.cos(a),bz=ph+L*Math.sin(a),ja=Math.atan2(q.z-bz,q.x-bx),F=J.t==='F';off=Math.max(0,Math.min(F?40:45,a/D-ja/D));off=F?Math.round(off/20)*20:Math.round(off*2)/2;p.joff=String(off)}
   const r=L*Math.cos(a)+(J?J.l*Math.cos(a-off*D):0);p[ed.kr]=String(Math.max(0.5,Math.round(r*2)/2));
   drawElev();drawPlan();$('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';if(J){$('#pjo').value=p.joff;$('#pjos').value=p.joff}});
- const eEnd=()=>{if(!ed)return;ed=null;plan();save()};el.addEventListener('pointerup',eEnd);el.addEventListener('pointercancel',eEnd);
+ const eEnd=()=>{if(!ed)return;ed=null;plan(true);save()};el.addEventListener('pointerup',eEnd);el.addEventListener('pointercancel',eEnd);
  box.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const save0=stepMul;if(e.shiftKey)stepMul*=5;moveSel(...m);stepMul=save0});
  let rep=null;const stop=()=>{clearInterval(rep);rep=null};
  $('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-mv]');if(!b)return;e.preventDefault();
@@ -785,6 +795,7 @@ function planEvents(){
   const k=cur.join(' '),bs=comboMap()[k];p.combo=k;
   if(bs&&bs.length){p.boom=String(bs[0]);p.tele=k;comboErr=''}else comboErr=`${cur.join('/')} % isn't on a usable chart for this counterweight and outrigger setup — keep stepping, or tap Clear.`;
   plan(true);save()});
+ $('#pba').onchange=e=>{const p=P();p.bang=e.target.value;p.auto=false;plan(true);save()};
  $('#dims').onchange=e=>{P().dims=e.target.checked;plan();save()};
  $('#pld').addEventListener('input',e=>{P().load=e.target.value;plan();save()});
  $('#pcj').onchange=e=>{const p=P();p.evb=null;p.jib=e.target.value;p.joff='0';p.tele='';p.combo='';comboErr='';if(p.jib)loadJC();plan(true);save()};
