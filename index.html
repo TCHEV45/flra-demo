@@ -266,7 +266,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="pl_cl">Carrier length (ft)</label><input id="pl_cl" inputmode="decimal"></div>
   <div><label for="pl_c">Link to FLRA lift calc</label><select id="pl_c"></select><div class="seg2" style="margin:6px 0 0"><button id="pPull">Pull from calc</button><button id="pPush">Send radii to calc</button></div></div>
 </div>
-<style>.cbr{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0}.cbr span{font-weight:700;font-size:14px}.cbr .seg2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:320px}.cbr .seg2 button{padding:4px 0;min-height:40px}#combo{border:2px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px;background:var(--paper)}#combo:empty{display:none}</style>
+<style>.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.cbh label{display:flex;gap:8px;align-items:center;margin:0;font-size:14px}.cbh input{width:22px;min-height:22px}.cbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:6px}.cbs button{min-height:56px;border:2px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.cbs button small{font-size:12px;color:var(--mut)}.cbs button b{font-size:20px}.cbs button.on{background:var(--brand);border-color:var(--brand);color:#fff}.cbs button.on small{color:#fff}.cbs .clr{padding:0 12px;font-weight:700}.cbv{margin-top:8px;font:700 20px 'Barlow Condensed',Barlow,sans-serif}.okc{color:var(--ok)}.bdc{color:var(--bad)}.cbr{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0}.cbr span{font-weight:700;font-size:14px}.cbr .seg2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:320px}.cbr .seg2 button{padding:4px 0;min-height:40px}#combo{border:2px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px;background:var(--paper)}#combo:empty{display:none}</style>
 <div id="combo"></div>
 <div class="seg2" id="addBtns"><button data-add="obj">+ Building / obstacle</button><button data-add="line">+ Power line</button><button data-add="reset">Reset pick &amp; set</button></div>
 <div class="pv">
@@ -505,11 +505,22 @@ function comboMap(){const c=chartCfg(),m={};if(!c)return m;Object.entries(c.tab)
 function comboSteps(){const c=PCR(),set=[new Set(),new Set(),new Set(),new Set(),new Set()];if(!c||!LC[c.id])return set.map(()=>[]);
  Object.values(LC[c.id]).forEach(t=>Object.values(t).forEach(col=>col[1].forEach(([k])=>k.split(' ').forEach((v,i)=>set[i].add(+v)))));return set.map(x=>[...x].sort((a,b)=>a-b))}
 let comboErr='';
+/* auto: best boom length + combination for the furthest radius (pick or set), preferring ones that clear obstacles */
+function autoPick(){const p=P(),c=chartCfg();if(!c||JIB())return;const rf=Math.max(num(p.r0),num(p.r1));if(!rf)return;
+ const cands=[];Object.entries(c.tab).forEach(([b,col])=>col[1].forEach(([k])=>{const x=colCap(col,rf,k);if(x&&x.v)cands.push({b:+b,k,v:x.v})}));
+ if(!cands.length){p.autoMsg='No usable chart reaches '+rf+' ft with this counterweight and outrigger setup.';return}
+ cands.sort((x,y)=>y.v-x.v||x.b-y.b);const keep=[p.boom,p.tele];let pick=null;
+ for(const x of cands){p.boom=String(x.b);p.tele=x.k;if(!planCheck().some(([cl,t])=>cl==='bad'&&!/power line|tail swing|Pick|Set|reach/i.test(t))){pick=x;break}}
+ if(!pick){pick=cands[0];p.autoMsg='No combination clears every obstacle by 10 ft — showing the highest capacity.'}else p.autoMsg='';
+ p.boom=String(pick.b);p.tele=pick.k;p.combo=pick.k;
+ if(keep[0]!==p.boom||keep[1]!==p.tele)comboErr='';}
 function comboUI(){const el=$('#combo');if(!el)return;const p=P(),c=chartCfg();
  if(!c||JIB()){el.innerHTML='';return}
- const col=c.tab[num(p.boom)],cur=(col?teleFor(col):(p.combo||'0 0 0 0 0')).split(' ').map(Number),st=comboSteps(),m=comboMap();
- el.innerHTML=`<div class="sub" style="margin:0 0 8px">Boom combination — telescope sections (%)</div>`+st.map((vals,i)=>`<div class="cbr"><span>Section ${i+1}</span><div class="seg2" style="margin:0">${vals.map(v=>`<button data-sec="${i}" data-v="${v}" class="${cur[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')+
-  `<p class="note" style="margin:6px 0 0">${comboErr?'<b style="color:var(--bad)">'+esc(comboErr)+'</b>':col?`${num(p.boom)} ft boom · ${p.tele?'chosen combination':'best capacity combination'} · ${(m[cur.join(' ')]||[]).length?'charted':''}`:'Pick a section setting to set the boom.'}</p>`;
+ const col=c.tab[num(p.boom)],cur=(p.combo||(col?teleFor(col):'0 0 0 0 0')).split(' ').map(Number),m=comboMap(),k=cur.join(' '),ok=(m[k]||[]).length;
+ el.innerHTML=`<div class="cbh"><b>Configuration of telescopic boom sections</b><label><input type="checkbox" id="autoC" ${p.auto!==false?'checked':''}> Auto-pick best for furthest radius</label></div>
+ <div class="cbs">${cur.map((v,i)=>`<button data-sec="${i}" class="${v?'on':''}" aria-label="Section ${i+1}, ${v} percent"><small>${i+1}</small><b>${v}</b></button>`).join('')}<button data-clr class="clr">Clear</button></div>
+ <div class="cbv">${cur.join('/')} % ${ok?`<span class="okc">→ ${m[k].join(' / ')} ft boom</span>`:'<span class="bdc">not on a usable chart</span>'}</div>
+ <p class="note" style="margin:6px 0 0">${p.auto!==false?(p.autoMsg?'<b style="color:var(--bad)">'+esc(p.autoMsg)+'</b>':`Auto: best capacity at ${Math.max(num(p.r0),num(p.r1))} ft (furthest radius) that clears your obstacles. Tap a section to set it yourself.`):(comboErr?'<b style="color:var(--bad)">'+esc(comboErr)+'</b>':'Tap a section to step it 0 → 46 → 92 → 100 %.')}</p>`;
 }
 function chartPanel(){const p=P(),c=chartCfg(),el=$('#chartBox');if(!el)return;
  if(!PCR()){el.innerHTML='<p class="note">Pick a crane from the library to see its load chart.</p>';return}
@@ -647,7 +658,7 @@ function planFields(){const p=P(),c=PCR();
  $('#pl_c').innerHTML=f.calcs.map((_,i)=>`<option value="${i}">Calculation #${i+1}</option>`).join('');$('#pl_c').value=String(Math.min(p.ci,f.calcs.length-1));
 }
 function plan(full){
- const p=P();if(!$('#plan'))return;if(full)planFields();
+ const p=P();if(!$('#plan'))return;if(p.auto!==false&&chartCfg()&&!JIB()){const b0=p.boom;autoPick();if(b0!==p.boom)full=true}if(full)planFields();
  drawPlan();const e=drawElev(),sw=Math.abs(sweep(p.pa,p.sa)),[px,py]=pol(num(p.r0),p.pa),[sx,sy]=pol(num(p.r1),p.sa);
  $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],[e.jinfo?'Jib tip height':'Tip height',e.tip],...(e.jinfo?[['Boom tip height',e.jinfo.bt+' ft'],['Jib angle',e.jinfo.ja+'°']]:[]),['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
  const C0=capAt(num(p.r0)),C1=capAt(num(p.r1)),ld=num(p.load),u=c=>c&&c.v&&ld?(ld/c.v*100):NaN,crit=num(co.crit)||75;
@@ -701,13 +712,16 @@ function planEvents(){
  const fld=(id,k)=>$(id).addEventListener('input',e=>{P()[k]=e.target.value;plan();save()});
  fld('#pr0','r0');fld('#pr1','r1');fld('#pl_ph','pivH');fld('#pl_ts','tail');fld('#pl_cl','carL');fld('#pcbt','boom');
  $('#plc0').onchange=e=>{const p=P();p.lib=e.target.value;const c=PCR();if(c&&!c.booms.includes(num(p.boom)))p.boom='';if(c&&!c.out.includes(p.out))p.out=c.out[0];p.jib='';plan(true);save()};
- $('#pcb').onchange=e=>{const p=P();if(e.target.value==='__o'){p.boom='';$('#pcbt').classList.remove('hide');$('#pcbt').value='';$('#pcbt').focus()}else{p.boom=e.target.value;$('#pcbt').classList.add('hide')}p.tele='';plan(true);save()};
+ $('#pcb').onchange=e=>{const p=P();if(e.target.value==='__o'){p.boom='';$('#pcbt').classList.remove('hide');$('#pcbt').value='';$('#pcbt').focus()}else{p.boom=e.target.value;$('#pcbt').classList.add('hide')}p.tele='';p.auto=false;p.combo='';plan(true);save()};
  $('#pco').onchange=e=>{P().out=e.target.value;plan(true);save()};
  $('#pcw').onchange=e=>{P().cwt=e.target.value;plan(true);save()};
- $('#ptl').onchange=e=>{P().tele=e.target.value;comboErr='';plan(true);save()};
- $('#combo').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;const p=P(),c=chartCfg();if(!c)return;
-  const col=c.tab[num(p.boom)],cur=(col?teleFor(col):(p.combo||'0 0 0 0 0')).split(' ');cur[+b.dataset.sec]=b.dataset.v;const k=cur.join(' '),bs=comboMap()[k];
-  if(bs&&bs.length){p.boom=String(bs[0]);p.tele=k;p.combo=k;comboErr=''}else{p.combo=k;comboErr=`${k.replace(/ /g,' / ')} isn't on a usable chart for this counterweight and outrigger setup (scoping or not listed).`}
+ $('#ptl').onchange=e=>{const p=P();p.tele=e.target.value;p.combo='';p.auto=false;comboErr='';plan(true);save()};
+ $('#combo').addEventListener('change',e=>{if(e.target.id==='autoC'){const p=P();p.auto=e.target.checked;comboErr='';if(p.auto)p.combo='';plan(true);save()}});
+ $('#combo').addEventListener('click',e=>{const b=e.target.closest('[data-sec],[data-clr]');if(!b)return;const p=P(),c=chartCfg();if(!c)return;p.auto=false;p.autoMsg='';
+  const col=c.tab[num(p.boom)],cur=(p.combo||(col?teleFor(col):'0 0 0 0 0')).split(' ').map(Number),steps=[0,46,92,100];
+  if(b.dataset.clr!==undefined)cur.fill(0);else{const i=+b.dataset.sec;cur[i]=steps[(steps.indexOf(cur[i])+1)%steps.length]}
+  const k=cur.join(' '),bs=comboMap()[k];p.combo=k;
+  if(bs&&bs.length){p.boom=String(bs[0]);p.tele=k;comboErr=''}else comboErr=`${cur.join('/')} % isn't on a usable chart for this counterweight and outrigger setup — keep stepping, or tap Clear.`;
   plan(true);save()});
  $('#dims').onchange=e=>{P().dims=e.target.checked;plan();save()};
  $('#pld').addEventListener('input',e=>{P().load=e.target.value;plan();save()});
