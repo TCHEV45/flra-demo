@@ -255,6 +255,7 @@ main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
   <div><label for="pcb">Boom length (ft)</label><select id="pcb" class="hide"></select><input id="pcbt" inputmode="decimal" placeholder="Boom length"></div>
   <div><label for="pco">Outrigger setup</label><select id="pco"></select></div>
   <div><label for="pcj">Jib</label><select id="pcj"></select></div>
+  <div id="joffW" class="hide"><label for="pjo">Jib offset / luffing (°)</label><div style="display:flex;gap:6px;align-items:center"><button class="btn sm" data-jo="-0.5" aria-label="Jib down">−</button><input id="pjo" inputmode="decimal" style="text-align:center"><button class="btn sm" data-jo="0.5" aria-label="Jib up">+</button></div><input id="pjos" type="range" min="0" max="60" step="0.5" style="min-height:30px;padding:0;margin-top:6px" aria-label="Jib offset slider"><p class="note" style="margin:2px 0 0">Radius is measured to the jib tip. Jib deductions in the lift calc are for 0° only.</p></div>
   <div><label for="pr0">Pick radius (ft)</label><input id="pr0" inputmode="decimal"></div>
   <div><label for="pr1">Set radius (ft)</label><input id="pr1" inputmode="decimal"></div>
   <div><label for="pl_ph">Boom pivot height (ft)</label><input id="pl_ph" inputmode="decimal"></div>
@@ -483,10 +484,20 @@ const brg=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
 function sweep(a,b){let d=((b-a)%360+360)%360;if(d>180)d-=360;return d}
 function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 const rr=v=>Math.round(v*2)/2;
+
+const JIB=()=>{const p=P(),c=PCR(),J=/^e\d+$/.test(p.jib||'')&&c?c.jibErect[+p.jib.slice(1)]:null;return J?{n:J[0],l:num(J[0].replace('K-','')),off:num(p.joff)}:null};
+/* hook radius r -> boom angle; with an erected jib the hook hangs off the jib tip */
+function geom(r){const p=P(),L=num(p.boom),ph=num(p.pivH),J=JIB();if(!L||!r)return null;
+ const off=J?J.off*Math.PI/180:0,jl=J?J.l:0,R=a=>L*Math.cos(a)+jl*Math.cos(a-off);
+ let lo=0.5*Math.PI/180,hi=89.5*Math.PI/180;if(r>R(lo)||r<R(hi))return null;
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;if(R(m)>r)lo=m;else hi=m}
+ const a=(lo+hi)/2,bx=L*Math.cos(a),by=ph+L*Math.sin(a);return {a,bx,by,jx:bx+jl*Math.cos(a-off),jy:by+jl*Math.sin(a-off),J}}
+/* height of the boom/jib line above ground at distance x from centre */
+function hAt(g,x){const ph=num(P().pivH);if(x<=g.bx)return ph+(g.by-ph)*x/g.bx;if(g.J&&x<=Math.max(g.jx,g.bx))return g.by+(g.jy-g.by)*(x-g.bx)/((g.jx-g.bx)||1);return NaN}
 function planCheck(){
  const p=P(),L=num(p.boom),r0=num(p.r0)||num(p.r1),r1=num(p.r1)||r0,ph=num(p.pivH),out=[];
- const sw=sweep(p.pa,p.sa),steps=36,bh=(r,x)=>L>r?ph+x*Math.sqrt(L*L-r*r)/r:NaN;
- if(L&&(r0>=L||r1>=L))out.push(['bad','Radius is longer than the boom — not possible.']);
+ const sw=sweep(p.pa,p.sa),steps=36,bh=(r,x)=>{const g=geom(r);return g?hAt(g,x):NaN};
+ if(L&&((r0&&!geom(r0))||(r1&&!geom(r1))))out.push(['bad','That radius can\'t be reached with this boom'+(JIB()?' and jib':'')+'.']);
  p.objs.forEach(o=>{if(o.k==='line')return;let worst=Infinity,hit=false;
   for(let i=0;i<=steps;i++){const a=p.pa+sw*i/steps,r=r0+(r1-r0)*i/steps,[tx,ty]=pol(r,a);
    for(let j=1;j<=30;j++){const x=tx*j/30,y=ty*j/30,d=Math.hypot(x,y);
@@ -524,7 +535,7 @@ function drawPlan(){
 }
 function drawElev(){
  const p=P(),sv=$('#elev');if(!sv)return;const L=num(p.boom),ph=num(p.pivH),r=num(elPos==='pick'?p.r0:p.r1)||num(p.r1)||num(p.r0);
- const W=Math.max(L,r,40)*1.12,H=Math.max(L+ph,30)*1.1,s=Math.max(W,H)/100,g=[];
+ const JJ=JIB(),W=Math.max(L+(JJ?JJ.l:0)*.9,r,40)*1.12,H=Math.max(L+ph+(JJ?JJ.l*.9:0),30)*1.1,s=Math.max(W,H)/100,g=[];
  sv.setAttribute('viewBox',`${-W*.12} ${-H} ${W*1.12} ${H*1.06}`);
  for(let v=0;v<=H;v+=10)g.push(`<line x1="${-W*.12}" y1="${-v}" x2="${W}" y2="${-v}" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
  for(let v=0;v<=W;v+=10)g.push(`<line x1="${v}" y1="${-H}" x2="${v}" y2="0" stroke="currentColor" stroke-opacity="${v%50?.07:.18}" stroke-width="${s*.3}"/>`);
@@ -532,18 +543,20 @@ function drawElev(){
  const sw=sweep(p.pa,p.sa);
  p.objs.forEach(o=>{if(o.k==='line')return;let near=Infinity;for(let i=0;i<=36;i++){const a=p.pa+sw*i/36;for(let j=1;j<=60;j++){const d=Math.max(r,60)*j/60,[x,y]=pol(d,a);if(Math.abs(x-o.x)<=num(o.w)/2&&Math.abs(y-o.y)<=num(o.d)/2)near=Math.min(near,d)}}
   if(isFinite(near)){const w=Math.min(num(o.w),num(o.d))||8;g.push(`<rect x="${near}" y="${-num(o.h)}" width="${w}" height="${num(o.h)}" fill="#7a6a55" fill-opacity=".6" stroke="currentColor" stroke-width="${s*.4}"/><text x="${near+w/2}" y="${-num(o.h)-s*2}" font-size="${s*3.6}" text-anchor="middle" fill="currentColor" font-weight="700">${esc(o.n||'Obstacle')}</text>`)}});
- let ang='–',tip='–';
- if(L&&r&&r<L){const a=Math.acos(r/L),th=ph+Math.sqrt(L*L-r*r);ang=(a*180/Math.PI).toFixed(1)+'°';tip=th.toFixed(1)+' ft';
-  g.push(`<line x1="0" y1="${-ph}" x2="${r}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/>`);
-  const c=PCR(),J=/^e\d+$/.test(p.jib||'')&&c?c.jibErect[+p.jib.slice(1)]:null;
-  if(J){const jl=num(J[0].replace('K-','')),ja=a-0*Math.PI/180,jx=r+jl*Math.cos(ja),jy=th+jl*Math.sin(ja);g.push(`<line x1="${r}" y1="${-th}" x2="${jx}" y2="${-jy}" stroke="var(--warn)" stroke-width="${s*1.4}" stroke-linecap="round"/><text x="${jx}" y="${-jy-s*2}" font-size="${s*3.6}" fill="currentColor" font-weight="700">${esc(J[0])} jib (0°)</text>`)}
-  g.push(`<line x1="${r}" y1="${-th}" x2="${r}" y2="${-Math.max(th*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${r-2}" y="${-Math.max(th*.12,3)}" width="4" height="${Math.max(th*.12,3)}" fill="var(--warn)"/>
+ let ang='–',tip='–',jinfo=null;const G=r?geom(r):null;
+ if(G){const a=G.a,th=G.by,hx=G.J?G.jx:G.bx,hy=G.J?G.jy:G.by;ang=(a*180/Math.PI).toFixed(1)+'°';tip=hy.toFixed(1)+' ft';
+  g.push(`<line x1="0" y1="${-ph}" x2="${G.bx}" y2="${-th}" stroke="var(--brand)" stroke-width="${s*2.2}" stroke-linecap="round"/>`);
+  if(G.J){const ja=(a*180/Math.PI-G.J.off).toFixed(1);jinfo={off:G.J.off,ja,bt:th.toFixed(1)};
+   g.push(`<line x1="${G.bx}" y1="${-th}" x2="${G.jx}" y2="${-G.jy}" stroke="var(--warn)" stroke-width="${s*1.5}" stroke-linecap="round"/><circle cx="${G.bx}" cy="${-th}" r="${s*1}" fill="currentColor"/>
+   <line x1="${G.bx}" y1="${-th}" x2="${G.bx+s*14*Math.cos(a)}" y2="${-th-s*14*Math.sin(a)}" stroke="currentColor" stroke-width="${s*.4}" stroke-dasharray="${s} ${s}"/>
+   <text x="${G.jx}" y="${-G.jy-s*2.5}" font-size="${s*3.6}" text-anchor="end" fill="currentColor" font-weight="700">${esc(G.J.n)} jib · ${G.J.off}° offset</text>`)}
+  g.push(`<line x1="${hx}" y1="${-hy}" x2="${hx}" y2="${-Math.max(hy*.12,3)}" stroke="currentColor" stroke-width="${s*.5}"/><rect x="${hx-2}" y="${-Math.max(hy*.12,3)}" width="4" height="${Math.max(hy*.12,3)}" fill="var(--warn)"/>
   <path d="M${s*12} ${-ph} A${s*12} ${s*12} 0 0 0 ${s*12*Math.cos(a)} ${-ph-s*12*Math.sin(a)}" fill="none" stroke="currentColor" stroke-width="${s*.5}"/><text x="${s*14}" y="${-ph-s*3}" font-size="${s*4}" fill="currentColor" font-weight="700">${ang}</text>
-  <line x1="0" y1="${s*2.5}" x2="${r}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${r/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
-  <text x="${r+s*2}" y="${-th}" font-size="${s*3.8}" fill="currentColor" font-weight="700">tip ${th.toFixed(1)}'</text>`)}
- else g.push(`<text x="${W*.25}" y="${-H/2}" font-size="${s*5}" fill="currentColor">${L&&r>=L?'Radius longer than boom':'Enter boom length and radius'}</text>`);
+  <line x1="0" y1="${s*2.5}" x2="${hx}" y2="${s*2.5}" stroke="currentColor" stroke-width="${s*.4}"/><text x="${hx/2}" y="${s*2}" font-size="${s*3.8}" text-anchor="middle" fill="currentColor" font-weight="700">${r.toFixed(1)}' radius</text>
+  <text x="${hx+s*2}" y="${-hy+s*4}" font-size="${s*3.8}" fill="currentColor" font-weight="700">tip ${hy.toFixed(1)}'</text>`)}
+ else g.push(`<text x="${W*.05}" y="${-H/2}" font-size="${s*5}" fill="currentColor">${L&&r?'Radius out of reach for this boom'+(JIB()?' + jib':''):'Enter boom length and radius'}</text>`);
  sv.innerHTML=g.join('');$('#elCap').textContent=`Range diagram — ${elPos==='pick'?'pick':'set'} · ${L||'–'} ft boom`;
- return {ang,tip};
+ return {ang,tip,jinfo};
 }
 function selText(){const p=P(),s=selItem;if(s==='P'||s==='S'){const pk=s==='P';return `<span>Selected</span><b>${pk?'Pick':'Set'} — ${num(pk?p.r0:p.r1).toFixed(1)} ft at ${Math.round(pk?p.pa:p.sa)}°</b>`}
  if(s&&s[0]==='o'){const o=p.objs[+s.slice(1)];return o?`<span>Selected</span><b>${esc(o.n||'Obstacle')} — ${o.x} E, ${-o.y} N</b>`:''}
@@ -556,14 +569,15 @@ function planFields(){const p=P(),c=PCR();
  $('#pcb').classList.toggle('hide',!c);$('#pcb').innerHTML='<option value="">Pick boom length</option>'+bs.map(b=>`<option value="${b}">${b} ft</option>`).join('')+'<option value="__o">Other — type it in</option>';
  $('#pcb').value=inl?String(num(p.boom)):(p.boom?'__o':'');$('#pcbt').classList.toggle('hide',!!c&&$('#pcb').value!=='__o');$('#pcbt').value=p.boom||'';
  const outs=c?c.out:OUT_DEF;$('#pco').innerHTML='<option></option>'+outs.concat(p.out&&!outs.includes(p.out)?[p.out]:[]).map(o=>`<option>${esc(o)}</option>`).join('');$('#pco').value=p.out||'';
- $('#pcj').innerHTML='<option value="">No jib / stowed</option>'+(c?.jibErect||[]).map(([n],i)=>`<option value="e${i}">Erected — ${n} (drawn at 0°)</option>`).join('');$('#pcj').value=/^e/.test(p.jib||'')?p.jib:'';
+ $('#pcj').innerHTML='<option value="">No jib / stowed</option>'+(c?.jibErect||[]).map(([n],i)=>`<option value="e${i}">Erected — ${n} </option>`).join('');$('#pcj').value=/^e/.test(p.jib||'')?p.jib:'';
+ $('#joffW').classList.toggle('hide',!JIB());$('#pjo').value=p.joff||'0';$('#pjos').value=num(p.joff);
  $('#pr0').value=p.r0||'';$('#pr1').value=p.r1||'';$('#pl_ph').value=p.pivH;$('#pl_ts').value=p.tail||'';$('#pl_cl').value=p.carL;
  $('#pl_c').innerHTML=f.calcs.map((_,i)=>`<option value="${i}">Calculation #${i+1}</option>`).join('');$('#pl_c').value=String(Math.min(p.ci,f.calcs.length-1));
 }
 function plan(full){
  const p=P();if(!$('#plan'))return;if(full)planFields();
  drawPlan();const e=drawElev(),sw=Math.abs(sweep(p.pa,p.sa)),[px,py]=pol(num(p.r0),p.pa),[sx,sy]=pol(num(p.r1),p.sa);
- $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],['Tip height',e.tip],['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ $('#ro').innerHTML=[['Boom',num(p.boom)?num(p.boom)+' ft':'–'],['Pick radius',num(p.r0)?num(p.r0).toFixed(1)+' ft':'–'],['Set radius',num(p.r1)?num(p.r1).toFixed(1)+' ft':'–'],['Boom angle',e.ang],[e.jinfo?'Jib tip height':'Tip height',e.tip],...(e.jinfo?[['Boom tip height',e.jinfo.bt+' ft'],['Jib angle',e.jinfo.ja+'°']]:[]),['Swing',sw.toFixed(0)+'°'],['Pick → set',(num(p.r0)&&num(p.r1))?Math.hypot(px-sx,py-sy).toFixed(1)+' ft':'–']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
  $('#pmsgs').innerHTML=planCheck().map(([c,t])=>`<div class="pmsg ${c}">${esc(t)}</div>`).join('');
  $('#selInfo').innerHTML=selText();
  if(full)$('#objList').innerHTML=p.objs.map((o,i)=>o.k==='line'?`<div class="obj" data-o="${i}"><div><label>Power line</label><input data-of="n" value="${esc(o.n||'')}" placeholder="Name / voltage"></div><div><label>Limit of approach (ft)</label><input data-of="lad" inputmode="decimal" value="${esc(o.lad||'')}"></div><div></div><div></div><button class="btn sm" data-odel="${i}">Remove</button></div>`
@@ -612,7 +626,11 @@ function planEvents(){
  $('#plc0').onchange=e=>{const p=P();p.lib=e.target.value;const c=PCR();if(c&&!c.booms.includes(num(p.boom)))p.boom='';if(c&&!c.out.includes(p.out))p.out=c.out[0];p.jib='';plan(true);save()};
  $('#pcb').onchange=e=>{const p=P();if(e.target.value==='__o'){p.boom='';$('#pcbt').classList.remove('hide');$('#pcbt').value='';$('#pcbt').focus()}else{p.boom=e.target.value;$('#pcbt').classList.add('hide')}plan();save()};
  $('#pco').onchange=e=>{P().out=e.target.value;plan();save()};
- $('#pcj').onchange=e=>{P().jib=e.target.value;plan();save()};
+ $('#pcj').onchange=e=>{const p=P();p.jib=e.target.value;if(p.joff==null)p.joff='0';plan(true);save()};
+ const setJo=v=>{const p=P();p.joff=String(Math.max(0,Math.min(60,Math.round(v*2)/2)));$('#pjo').value=p.joff;$('#pjos').value=p.joff;plan();save()};
+ $('#pjo').addEventListener('input',e=>{P().joff=e.target.value;$('#pjos').value=num(e.target.value);plan();save()});
+ $('#pjos').addEventListener('input',e=>setJo(+e.target.value));
+ $('#joffW').addEventListener('click',e=>{const b=e.target.closest('[data-jo]');if(b)setJo(num(P().joff)+(+b.dataset.jo))});
  $('#pl_c').onchange=e=>{P().ci=+e.target.value;save()};
  $('#pPull').onclick=()=>{const p=P(),k=f.calcs[p.ci]||{};Object.assign(p,{lib:f.crane?.lib||'',boom:k.boom||'',r0:k.r0||'',r1:k.r1||'',out:f.crane?.out||'',jib:/^e/.test(f.crane?.jib||'')?f.crane.jib:''});plan(true);save()};
  $('#pPush').onclick=()=>{const p=P(),k=f.calcs[p.ci];if(!k)return;k.r0=p.r0;k.r1=p.r1;if(p.boom)k.boom=p.boom;k.angAuto=0;k.ang='';autoAng(k);table();save();$('#pPush').textContent='Sent ✓';setTimeout(()=>$('#pPush').textContent='Send radii to calc',1500)};
